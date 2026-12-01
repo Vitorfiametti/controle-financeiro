@@ -294,14 +294,6 @@ export default function Configuracoes() {
 
       <Layout>
         <div className="space-y-6">
-          {/* Cabeçalho */}
-          <div className="flex justify-between items-center">
-            <h1 className="text-3xl font-bold text-gray-800 flex items-center gap-3">
-              <span>⚙️</span>
-              <span>Configurações</span>
-            </h1>
-          </div>
-
           {/* Tabs */}
           <div className="bg-white rounded-2xl shadow-lg p-6">
             <div className="flex flex-wrap gap-3 mb-6">

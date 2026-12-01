@@ -27,7 +27,7 @@ export default function ReceitasDespesasChart({ transactions }: ReceitasDespesas
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-6">
-      <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+      <h3 className="text-base font-semibold text-gray-800 mb-4">
         📊 Receitas vs Despesas
       </h3>
       

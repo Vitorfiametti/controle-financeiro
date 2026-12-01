@@ -56,7 +56,7 @@ export default function CategoriasPieChart({ transactions }: CategoriasPieChartP
   if (!chartData.hasData) {
     return (
       <div className="bg-white rounded-2xl shadow-lg p-6">
-        <h3 className="text-xl font-bold text-gray-800 mb-4">
+        <h3 className="text-base font-semibold text-gray-800 mb-4">
           📊 Despesas por Categoria
         </h3>
         <div className="text-center text-gray-500 py-8">
@@ -68,7 +68,7 @@ export default function CategoriasPieChart({ transactions }: CategoriasPieChartP
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-6">
-      <h3 className="text-xl font-bold text-gray-800 mb-4">
+      <h3 className="text-base font-semibold text-gray-800 mb-4">
         📊 Despesas por Categoria
       </h3>
       

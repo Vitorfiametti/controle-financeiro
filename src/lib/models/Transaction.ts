@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 
 const TransactionSchema = new mongoose.Schema({
   userId: {
@@ -42,10 +42,17 @@ const TransactionSchema = new mongoose.Schema({
   tags: {
     type: Array,
     default: []
+  },
+  // Usado quando a transação foi criada automaticamente por um investimento
+  observacao: {
+    type: String
+  },
+  isInvestmentTransfer: {
+    type: Boolean,
+    default: false
   }
 }, {
-  timestamps: true,
-  strict: false // Permite campos flexíveis
+  timestamps: true
 });
 
 // Índices para performance

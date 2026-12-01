@@ -83,7 +83,7 @@ export default function FornecedorChart({ transactions, type }: FornecedorChartP
   if (!data.hasData) {
     return (
       <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-200 flex flex-col h-full">
-        <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+        <h3 className="text-base font-semibold text-gray-800 mb-4">
           {title}
         </h3>
         <div className="flex-grow flex items-center justify-center">
@@ -95,7 +95,7 @@ export default function FornecedorChart({ transactions, type }: FornecedorChartP
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-200 flex flex-col h-full">
-      <h3 className="text-2xl font-bold text-gray-800 mb-8 text-center">
+      <h3 className="text-base font-semibold text-gray-800 mb-4">
         {title}
       </h3>
       

@@ -44,8 +44,8 @@ export default function ProjecoesFinanceiras({ transactions }: ProjecoesFinancei
 
   return (
     <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-2xl shadow-lg p-6 text-white">
-      <div className="text-center mb-6">
-        <h3 className="text-2xl font-bold flex items-center justify-center gap-2">
+      <div className="mb-6">
+        <h3 className="text-base font-semibold flex items-center justify-start gap-2">
           🎯 Projeções Financeiras
         </h3>
       </div>

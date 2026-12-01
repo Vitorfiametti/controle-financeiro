@@ -39,8 +39,6 @@ export default async function handler(
               .lean();
           });
         
-        console.log('📦 Transações encontradas:', transactions.length);
-        
         return res.status(200).json(transactions || []);
       } catch (error: any) {
         console.error('❌ Erro ao buscar transações:', error);
@@ -62,17 +60,6 @@ export default async function handler(
           description,
           tags
         } = req.body;
-
-        console.log('📝 Dados recebidos:', {
-          fornecedor,
-          paymentMethod,
-          type,
-          category,
-          amount,
-          date,
-          tags,
-          userId
-        });
 
         // Validações
         if (!fornecedor) {
@@ -187,11 +174,7 @@ export default async function handler(
           (transactionData as any).tags = processedTags;
         }
 
-        console.log('📝 Dados finais da transação:', transactionData);
-
         const transaction = await (Transaction as any).create(transactionData);
-
-        console.log('✅ Transação criada:', transaction);
 
         return res.status(201).json(transaction);
       } catch (error: any) {
@@ -306,8 +289,6 @@ export default async function handler(
         if (!transaction) {
           return res.status(404).json({ message: 'Transação não encontrada' });
         }
-
-        console.log('✅ Transação atualizada:', transaction);
 
         return res.status(200).json(transaction);
       } catch (error: any) {

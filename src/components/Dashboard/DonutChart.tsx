@@ -72,7 +72,7 @@ export default function DonutChart({ transactions, type, title, icon }: DonutCha
   if (!chartData.hasData) {
     return (
       <div className="bg-white rounded-2xl shadow-lg p-6">
-        <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+        <h3 className="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2">
           <span>{icon}</span>
           <span>{title}</span>
         </h3>
@@ -85,7 +85,7 @@ export default function DonutChart({ transactions, type, title, icon }: DonutCha
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-6">
-      <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+      <h3 className="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2">
         <span>{icon}</span>
         <span>Top 5 Categorias de {type === 'receita' ? 'Receitas' : 'Despesas'}</span>
       </h3>
@@ -184,7 +184,7 @@ export default function DonutChart({ transactions, type, title, icon }: DonutCha
 
             {/* Círculo branco no centro (só para múltiplas categorias) */}
             {chartData.categories.length > 1 && (
-              <circle cx="100" cy="100" r="45" fill="white" />
+              <circle cx="100" cy="100" r="45" className="donut-hole" />
             )}
           </svg>
 

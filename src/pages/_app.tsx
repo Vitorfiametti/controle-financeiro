@@ -24,24 +24,24 @@ export default function App({
             
             // Estilo padrão
             style: {
-              borderRadius: '12px',
-              fontSize: '15px',
-              fontWeight: '600',
-              padding: '16px 24px',
+              borderRadius: '10px',
+              fontSize: '14px',
+              fontWeight: '500',
+              padding: '12px 16px',
               maxWidth: '500px',
-              boxShadow: '0 10px 40px rgba(0, 0, 0, 0.2)',
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.18)',
             },
             
             // Toast de SUCESSO (verde) ✅
             success: {
               duration: 3000,
               style: {
-                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                background: '#059669',
                 color: '#ffffff',
               },
               iconTheme: {
                 primary: '#ffffff',
-                secondary: '#10b981',
+                secondary: '#059669',
               },
             },
             
@@ -49,19 +49,19 @@ export default function App({
             error: {
               duration: 5000,
               style: {
-                background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                background: '#e11d48',
                 color: '#ffffff',
               },
               iconTheme: {
                 primary: '#ffffff',
-                secondary: '#ef4444',
+                secondary: '#e11d48',
               },
             },
             
             // Toast de LOADING (azul) ⏳
             loading: {
               style: {
-                background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                background: '#0f172a',
                 color: '#ffffff',
               },
             },

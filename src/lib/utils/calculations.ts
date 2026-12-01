@@ -2,8 +2,8 @@ interface TransactionLike {
   type: 'receita' | 'despesa';
   amount: number;
   isInvestmentTransfer?: boolean;
-  category?: string;
-  fornecedor?: string;
+  category?: unknown; // pode vir como ID ou objeto populado
+  fornecedor?: unknown;
 }
 
 interface InvestmentLike {
@@ -88,7 +88,7 @@ export function calculatePatrimonioTotal(
  */
 export function groupByCategory(transactions: TransactionLike[]) {
   return transactions.reduce((acc, transaction) => {
-    const category = transaction.category || 'Sem categoria';
+    const category = String(transaction.category || 'Sem categoria');
     if (!acc[category]) {
       acc[category] = 0;
     }
@@ -102,7 +102,7 @@ export function groupByCategory(transactions: TransactionLike[]) {
  */
 export function groupByFornecedor(transactions: TransactionLike[]) {
   return transactions.reduce((acc, transaction) => {
-    const fornecedor = transaction.fornecedor || 'Sem fornecedor';
+    const fornecedor = String(transaction.fornecedor || 'Sem fornecedor');
     if (!acc[fornecedor]) {
       acc[fornecedor] = 0;
     }

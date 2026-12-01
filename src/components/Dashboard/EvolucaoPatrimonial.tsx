@@ -75,7 +75,7 @@ export default function EvolucaoPatrimonial({ transactions, investments }: Evolu
   return (
     <div className="bg-white rounded-2xl shadow-lg p-6">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-2xl font-bold text-gray-800">
+        <h3 className="text-base font-semibold text-gray-800">
           📈 Evolução Patrimonial
         </h3>
         

@@ -389,9 +389,9 @@ export default function Lancamento() {
       </Head>
 
       <Layout>
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-white rounded-3xl shadow-2xl p-8">
-            <h1 className="text-3xl font-bold text-gray-800 mb-8 flex items-center gap-3">
+        <div className="w-full max-w-5xl">
+          <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+            <h1 className="text-xl font-semibold text-gray-800 mb-6 flex items-center gap-3">
               <span>{isEditing ? '✏️' : '📝'}</span>
               <span>{isEditing ? 'Editar Transação' : 'Nova Transação'}</span>
             </h1>

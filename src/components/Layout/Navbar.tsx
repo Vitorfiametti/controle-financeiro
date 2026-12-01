@@ -5,157 +5,210 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useThemeContext } from '@/context/ThemeContext';
 
-const menuItems = [
-  { label: 'Painel', href: '/dashboard', icon: '📊' },
-  { label: 'Lançamentos', href: '/lancamento', icon: '💰' },
-  { label: 'Investimentos', href: '/investimentos', icon: '📈' },
-  { label: 'Histórico', href: '/historico', icon: '📜' },
+/* Ícones em SVG (traço fino), no lugar dos emojis: visual mais profissional */
+const icons = {
+  dashboard: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+  lancamento: 'M12 4v16m8-8H4',
+  investimentos: 'M3 17l6-6 4 4 8-8M14 7h7v7',
+  historico: 'M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z',
+  perfil: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
+  configuracoes:
+    'M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 002.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.5c1.9.5 1.9 3.1 0 3.5a1.7 1.7 0 00-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 00-2.6 1c-.4 1.9-3 1.9-3.4 0a1.7 1.7 0 00-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 00-1-2.6c-1.9-.4-1.9-3 0-3.5a1.7 1.7 0 001-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 002.6-1.1zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  sair: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
+  sol: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.4 6.4l-.7-.7M6.3 6.3l-.7-.7m12.8 0l-.7.7M6.3 17.7l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z',
+  lua: 'M20.4 15.4A9 9 0 018.6 3.6 9 9 0 1020.4 15.4z',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  fechar: 'M6 18L18 6M6 6l12 12',
+};
+
+export function Icon({ path, className = 'w-5 h-5' }: { path: string; className?: string }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d={path} />
+    </svg>
+  );
+}
+
+const menuPrincipal = [
+  { label: 'Painel', href: '/dashboard', icon: icons.dashboard },
+  { label: 'Lançamentos', href: '/lancamento', icon: icons.lancamento },
+  { label: 'Investimentos', href: '/investimentos', icon: icons.investimentos },
+  { label: 'Histórico', href: '/historico', icon: icons.historico },
 ];
 
-export default function Navbar() {
+const menuConta = [
+  { label: 'Meu Perfil', href: '/perfil', icon: icons.perfil },
+  { label: 'Configurações', href: '/configuracoes', icon: icons.configuracoes },
+];
+
+export const pageTitles: Record<string, { title: string; subtitle: string }> = {
+  '/dashboard': { title: 'Painel', subtitle: 'Visão geral das suas finanças' },
+  '/lancamento': { title: 'Lançamentos', subtitle: 'Registre receitas e despesas' },
+  '/investimentos': { title: 'Investimentos', subtitle: 'Aplicações, resgates e rentabilidade' },
+  '/historico': { title: 'Histórico', subtitle: 'Todas as movimentações registradas' },
+  '/perfil': { title: 'Meu Perfil', subtitle: 'Seus dados e estatísticas' },
+  '/configuracoes': { title: 'Configurações', subtitle: 'Categorias, fornecedores e formas de pagamento' },
+};
+
+function getUserInitials(name?: string | null) {
+  if (!name) return 'U';
+  const names = name.trim().split(' ');
+  if (names.length >= 2) return `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase();
+  return name[0].toUpperCase();
+}
+
+/* ================= Menu lateral ================= */
+export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const { data: session } = useSession();
-  const { theme, toggleTheme } = useThemeContext();
-  const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const handleLogout = () => {
-    signOut({ callbackUrl: '/' }); // ← AQUI: mudei para '/'
-  };
-
-  const getUserInitials = (name?: string | null) => {
-    if (!name) return 'U';
-    const names = name.split(' ');
-    if (names.length >= 2) {
-      return `${names[0][0]}${names[1][0]}`.toUpperCase();
-    }
-    return name[0].toUpperCase();
+  const NavLink = ({ item }: { item: { label: string; href: string; icon: string } }) => {
+    const ativo = router.pathname === item.href;
+    return (
+      <Link
+        href={item.href}
+        onClick={onClose}
+        className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+          ativo
+            ? 'bg-brand-500/15 text-brand-300'
+            : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
+        }`}
+      >
+        <span className={`${ativo ? 'text-brand-400' : 'text-slate-500 group-hover:text-slate-300'}`}>
+          <Icon path={item.icon} />
+        </span>
+        {item.label}
+        {ativo && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-400" />}
+      </Link>
+    );
   };
 
   return (
-    <nav className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 shadow-lg border-b border-slate-700">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="flex items-center justify-between h-16">
-          
-          {/* Logo ContaFy */}
-          <Link href="/dashboard" className="hover:opacity-80 transition-opacity">
-            <Image 
-              src="/logo-contafy.png" 
-              alt="ContaFy" 
-              width={240}
-              height={60}
-              className="h-200 w-auto"
-              priority
-            />
+    <>
+      {/* Fundo escuro no celular quando o menu está aberto */}
+      <div
+        onClick={onClose}
+        className={`fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm lg:hidden transition-opacity ${
+          open ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      />
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-950 border-r border-slate-800/80 transition-transform duration-200 lg:translate-x-0 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between px-5 border-b border-slate-800/80">
+          <Link href="/dashboard" className="flex items-center gap-2.5">
+            <Image src="/logo-contafy-icone.png" alt="" width={98} height={110} className="h-8 w-auto" priority />
+            <span className="text-lg font-bold tracking-tight text-white">
+              Conta<span className="text-brand-400">fy</span>
+            </span>
           </Link>
+          <button onClick={onClose} className="lg:hidden text-slate-400 hover:text-white" aria-label="Fechar menu">
+            <Icon path={icons.fechar} />
+          </button>
+        </div>
 
-          {/* Menu Central - Sem fundo nos inativos */}
-          <div className="flex items-center gap-3">
-            {menuItems.map((item) => {
-              const isActive = router.pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`
-                    flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium transition-all duration-200
-                    ${isActive 
-                      ? 'bg-blue-900 text-white shadow-lg shadow-blue-800/30' 
-                      : 'text-slate-300 hover:bg-slate-700/50 hover:text-white'
-                    }
-                  `}
-                >
-                  <span className="text-lg">{item.icon}</span>
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Direita: Botão Tema + Menu do Usuário */}
-          <div className="flex items-center gap-3">
-            
-            {/* Botão de Tema */}
-            <button
-              onClick={toggleTheme}
-              className="hover:bg-slate-700/50 p-2.5 rounded-xl transition-all text-xl text-slate-300"
-              title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
-            >
-              {theme === 'dark' ? '☀️' : '🌙'}
-            </button>
-
-            {/* Menu do Usuário */}
-            <div className="relative">
-              <button
-                onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-700/50 transition-all"
-              >
-                <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg">
-                  <span className="text-white font-semibold text-sm">
-                    {getUserInitials(session?.user?.name)}
-                  </span>
-                </div>
-                <span className="text-white text-sm font-medium hidden md:block">
-                  {session?.user?.name?.split(' ')[0] || 'Usuário'}
-                </span>
-                <svg 
-                  className={`w-4 h-4 text-white transition-transform ${showUserMenu ? 'rotate-180' : ''}`}
-                  fill="none" 
-                  stroke="currentColor" 
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {/* Dropdown */}
-              {showUserMenu && (
-                <>
-                  <div 
-                    className="fixed inset-0 z-40" 
-                    onClick={() => setShowUserMenu(false)}
-                  ></div>
-                  
-                  <div className="absolute right-0 mt-2 w-56 bg-slate-800 rounded-xl shadow-xl border border-slate-700 py-2 z-50">
-                    <div className="px-4 py-3 border-b border-slate-700">
-                      <p className="text-sm font-medium text-white">
-                        {session?.user?.name}
-                      </p>
-                      <p className="text-xs text-gray-400 truncate">
-                        {session?.user?.email}
-                      </p>
-                    </div>
-                    
-                    <Link 
-                      href="/perfil" 
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-300 hover:bg-slate-700 transition-colors"
-                      onClick={() => setShowUserMenu(false)}
-                    >
-                      <span>👤</span> Meu Perfil
-                    </Link>
-                    
-                    <Link 
-                      href="/configuracoes" 
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-300 hover:bg-slate-700 transition-colors"
-                      onClick={() => setShowUserMenu(false)}
-                    >
-                      <span>⚙️</span> Configurações
-                    </Link>
-                    
-                    <div className="border-t border-slate-700 mt-2 pt-2">
-                      <button
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-400 hover:bg-slate-700 transition-colors"
-                      >
-                        <span>🚪</span> Sair
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
+        <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+          <div>
+            <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Menu</p>
+            <div className="space-y-1">
+              {menuPrincipal.map((item) => (
+                <NavLink key={item.href} item={item} />
+              ))}
             </div>
           </div>
+          <div>
+            <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Conta</p>
+            <div className="space-y-1">
+              {menuConta.map((item) => (
+                <NavLink key={item.href} item={item} />
+              ))}
+            </div>
+          </div>
+        </nav>
+
+        {/* Usuário no rodapé do menu */}
+        <div className="border-t border-slate-800/80 p-3">
+          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">
+              {getUserInitials(session?.user?.name)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-slate-100">{session?.user?.name || 'Usuário'}</p>
+              <p className="truncate text-xs text-slate-500">{session?.user?.email}</p>
+            </div>
+            <button
+              onClick={() => signOut({ callbackUrl: '/' })}
+              className="rounded-md p-1.5 text-slate-500 hover:bg-white/5 hover:text-rose-400"
+              title="Sair"
+            >
+              <Icon path={icons.sair} className="w-[18px] h-[18px]" />
+            </button>
+          </div>
         </div>
-      </div>
-    </nav>
+      </aside>
+    </>
   );
 }
+
+/* ================= Barra superior ================= */
+export function Topbar({ onMenu }: { onMenu: () => void }) {
+  const router = useRouter();
+  const { theme, toggleTheme } = useThemeContext();
+  const [agora] = useState(() => new Date());
+  const info = pageTitles[router.pathname] || { title: 'Contafy', subtitle: '' };
+  const dark = theme === 'dark';
+
+  const dataHoje = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+
+  return (
+    <header
+      className={`sticky top-0 z-20 flex h-16 items-center gap-4 border-b px-4 sm:px-6 lg:px-8 backdrop-blur ${
+        dark ? 'bg-[#0b1120]/85 border-slate-800' : 'bg-white/85 border-slate-200'
+      }`}
+    >
+      <button
+        onClick={onMenu}
+        className={`lg:hidden rounded-md p-2 ${dark ? 'text-slate-300 hover:bg-white/5' : 'text-slate-600 hover:bg-slate-100'}`}
+        aria-label="Abrir menu"
+      >
+        <Icon path={icons.menu} />
+      </button>
+
+      <div className="min-w-0">
+        <h1 className={`truncate text-lg font-semibold leading-tight ${dark ? 'text-slate-100' : 'text-slate-900'}`}>
+          {info.title}
+        </h1>
+        {info.subtitle && (
+          <p className={`hidden sm:block truncate text-xs ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{info.subtitle}</p>
+        )}
+      </div>
+
+      <div className="ml-auto flex items-center gap-2">
+        <span className={`hidden md:block text-sm capitalize ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{dataHoje}</span>
+
+        <Link
+          href="/lancamento"
+          className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
+        >
+          <Icon path={icons.lancamento} className="w-4 h-4" />
+          Novo lançamento
+        </Link>
+
+        <button
+          onClick={toggleTheme}
+          className={`rounded-lg border p-2 transition-colors ${
+            dark ? 'border-slate-700 text-slate-300 hover:bg-white/5' : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+          }`}
+          title={dark ? 'Modo claro' : 'Modo escuro'}
+        >
+          <Icon path={dark ? icons.sol : icons.lua} className="w-[18px] h-[18px]" />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+export default Sidebar;

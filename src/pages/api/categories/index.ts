@@ -25,8 +25,6 @@ export default async function handler(
           .sort({ name: 1 })
           .lean();
         
-        console.log('📦 Categorias encontradas:', categories.length);
-        
         return res.status(200).json(categories);
       } catch (error: any) {
         console.error('❌ Erro ao buscar categorias:', error);
@@ -36,8 +34,6 @@ export default async function handler(
     case 'POST':
       try {
         const { name, type, icon } = req.body;
-
-        console.log('📝 Criando categoria:', { name, type, icon, userId });
 
         if (!name || !name.trim()) {
           return res.status(400).json({ message: 'Nome é obrigatório' });
@@ -50,11 +46,44 @@ export default async function handler(
           icon: icon || '💰'
         });
 
-        console.log('✅ Categoria criada:', category);
-
         return res.status(201).json(category);
       } catch (error: any) {
         console.error('❌ Erro ao criar categoria:', error);
+        return res.status(400).json({ message: error.message });
+      }
+
+    case 'PUT':
+      // Atualiza o orçamento (limite mensal) de uma categoria
+      try {
+        const { id } = req.query;
+        const { budget } = req.body;
+
+        if (!id) {
+          return res.status(400).json({ message: 'ID é obrigatório' });
+        }
+
+        // null ou vazio = remover o limite
+        let novoBudget: number | null = null;
+        if (budget !== null && budget !== undefined && budget !== '') {
+          novoBudget = Number(budget);
+          if (Number.isNaN(novoBudget) || novoBudget < 0) {
+            return res.status(400).json({ message: 'Orçamento inválido' });
+          }
+        }
+
+        const category = await (Category as any).findOneAndUpdate(
+          { _id: id as string, userId: userId },
+          { budget: novoBudget },
+          { new: true }
+        );
+
+        if (!category) {
+          return res.status(404).json({ message: 'Categoria não encontrada' });
+        }
+
+        return res.status(200).json(category);
+      } catch (error: any) {
+        console.error('❌ Erro ao atualizar orçamento:', error);
         return res.status(400).json({ message: error.message });
       }
 
@@ -82,7 +111,7 @@ export default async function handler(
       }
 
     default:
-      res.setHeader('Allow', ['GET', 'POST', 'DELETE']);
+      res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
       return res.status(405).end(`Método ${req.method} não permitido`);
   }
 }

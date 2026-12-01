@@ -15,7 +15,8 @@ import {
   getFirstDayOfMonth,
   getLastDayOfMonth,
 } from '@/lib/utils';
-import { ITransaction } from '@/lib/models/Transaction';
+import OrcamentoCategorias from '@/components/Dashboard/OrcamentoCategorias';
+import { ITransaction } from '@/types';
 
 export default function Dashboard() {
   const { transactions, loading: loadingTransactions } = useTransactions();
@@ -62,6 +63,29 @@ export default function Dashboard() {
     setDataFim(getLastDayOfMonth());
   };
 
+  // Atalhos de período
+  const toISO = (d: Date) => {
+    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+    return local.toISOString().split('T')[0];
+  };
+  const aplicarPeriodo = (tipo: 'mes' | 'mesPassado' | '3meses' | 'ano') => {
+    const hoje = new Date();
+    if (tipo === 'mes') return clearFilters();
+    if (tipo === 'mesPassado') {
+      setDataInicio(toISO(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1)));
+      setDataFim(toISO(new Date(hoje.getFullYear(), hoje.getMonth(), 0)));
+    }
+    if (tipo === '3meses') {
+      setDataInicio(toISO(new Date(hoje.getFullYear(), hoje.getMonth() - 2, 1)));
+      setDataFim(getLastDayOfMonth());
+    }
+    if (tipo === 'ano') {
+      setDataInicio(toISO(new Date(hoje.getFullYear(), 0, 1)));
+      setDataFim(toISO(new Date(hoje.getFullYear(), 11, 31)));
+    }
+  };
+  const fmt = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR');
+
   if (loadingTransactions || loadingInvestments) {
     return (
       <Layout>
@@ -75,118 +99,97 @@ export default function Dashboard() {
   return (
     <Layout>
       <div className="space-y-6">
-        {/* Cards de Balanço */}
-        <BalanceCards
-          receitas={receitas}
-          despesas={despesas}
-          saldo={saldo}
-          patrimonio={patrimonio}
-        />
+        {/* Barra de período */}
+        <div className="bg-white rounded-2xl shadow-lg px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>
+              Período: <strong className="text-gray-800">{fmt(dataInicio)}</strong> até{' '}
+              <strong className="text-gray-800">{fmt(dataFim)}</strong>
+            </span>
+          </div>
 
-        {/* Filtro de Data */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h3 className="text-xl font-bold text-gray-800 mb-4 text-center flex items-center justify-center gap-2">
-            <span>📅</span>
-            <span>Filtro por Data</span>
-          </h3>
-          <div className="flex flex-wrap gap-4 justify-center items-end">
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Data Início:
-              </label>
-              <input
-                type="date"
-                value={dataInicio}
-                onChange={(e) => setDataInicio(e.target.value)}
-                className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Data Fim:
-              </label>
-              <input
-                type="date"
-                value={dataFim}
-                onChange={(e) => setDataFim(e.target.value)}
-                className="px-4 py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-            <button
-              onClick={clearFilters}
-              className="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition font-semibold flex items-center gap-2"
-            >
-              <span>🔄</span>
-              <span>Limpar Filtros</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+            {[
+              { id: 'mes', label: 'Este mês' },
+              { id: 'mesPassado', label: 'Mês passado' },
+              { id: '3meses', label: '3 meses' },
+              { id: 'ano', label: 'Este ano' },
+            ].map((p) => (
+              <button
+                key={p.id}
+                onClick={() => aplicarPeriodo(p.id as any)}
+                className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+              >
+                {p.label}
+              </button>
+            ))}
+            <span className="hidden sm:block w-px h-6 bg-gray-200 mx-1" />
+            <input
+              type="date"
+              value={dataInicio}
+              onChange={(e) => setDataInicio(e.target.value)}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg"
+              aria-label="Data início"
+            />
+            <span className="text-gray-400 text-sm">até</span>
+            <input
+              type="date"
+              value={dataFim}
+              onChange={(e) => setDataFim(e.target.value)}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg"
+              aria-label="Data fim"
+            />
           </div>
         </div>
 
-        {/* Evolução Patrimonial */}
-        <EvolucaoPatrimonial 
-          transactions={iTransactions} 
-          investments={iInvestments}
-        />
+        {/* Indicadores */}
+        <BalanceCards receitas={receitas} despesas={despesas} saldo={saldo} patrimonio={patrimonio} />
 
-        {/* Projeções Financeiras */}
-        <ProjecoesFinanceiras transactions={iTransactions} />
+        {/* Evolução + orçamento lado a lado em telas grandes */}
+        <div className="grid grid-cols-1 2xl:grid-cols-3 gap-6">
+          <div className="2xl:col-span-2">
+            <EvolucaoPatrimonial transactions={iTransactions} investments={iInvestments} />
+          </div>
+          <OrcamentoCategorias transactions={iTransactions} />
+        </div>
 
-        {/* Gráficos de Pizza - Receitas e Despesas por Categoria */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <DonutChart 
-            transactions={filteredTransactions}
-            type="receita"
-            title="Receitas por Categoria"
-            icon="💰"
-          />
-          <DonutChart 
-            transactions={filteredTransactions}
-            type="despesa"
-            title="Despesas por Categoria"
-            icon="💸"
-          />
+        {/* Categorias e comparação */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+          <DonutChart transactions={filteredTransactions} type="receita" title="Receitas por Categoria" icon="💰" />
+          <DonutChart transactions={filteredTransactions} type="despesa" title="Despesas por Categoria" icon="💸" />
           <ReceitasDespesasChart transactions={filteredTransactions} />
         </div>
 
-        {/* Gráficos de Maiores Transações */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Projeções */}
+        <ProjecoesFinanceiras transactions={iTransactions} />
+
+        {/* Maiores fornecedores */}
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           <FornecedorChart transactions={filteredTransactions} type="gasto" />
           <FornecedorChart transactions={filteredTransactions} type="recebido" />
         </div>
 
-        {/* Informações Adicionais */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-2xl shadow-lg p-6">
-            <h3 className="text-xl font-bold mb-2 flex items-center gap-2">
-              <span>📊</span>
-              <span>Total de Transações</span>
-            </h3>
-            <p className="text-4xl font-bold">{transactions.filter(t => !t.isInvestmentTransfer).length}</p>
-            <p className="text-sm mt-2 opacity-90">Registradas no sistema</p>
+        {/* Rodapé de números */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6">
+          <div className="bg-white rounded-2xl shadow-lg p-5 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Transações registradas</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900 tabular">
+                {transactions.filter((t) => !t.isInvestmentTransfer).length}
+              </p>
+            </div>
+            <span className="text-xs text-gray-400">desde o início</span>
           </div>
-
-          <div className="bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-2xl shadow-lg p-6">
-            <h3 className="text-xl font-bold mb-2 flex items-center gap-2">
-              <span>💼</span>
-              <span>Total de Investimentos</span>
-            </h3>
-            <p className="text-4xl font-bold">{investments.length}</p>
-            <p className="text-sm mt-2 opacity-90">Operações realizadas</p>
+          <div className="bg-white rounded-2xl shadow-lg p-5 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500">Operações de investimento</p>
+              <p className="mt-1 text-2xl font-bold text-gray-900 tabular">{investments.length}</p>
+            </div>
+            <span className="text-xs text-gray-400">aplicações e resgates</span>
           </div>
-        </div>
-
-        {/* Informações sobre período filtrado */}
-        <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-4 text-center">
-          <p className="text-blue-800 font-semibold flex items-center justify-center gap-2 flex-wrap">
-            <span>📅</span>
-            <span>Exibindo dados de</span>
-            <span className="font-bold">{new Date(dataInicio).toLocaleDateString('pt-BR')}</span>
-            <span>até</span>
-            <span className="font-bold">{new Date(dataFim).toLocaleDateString('pt-BR')}</span>
-          </p>
-          <p className="text-blue-600 text-sm mt-1">
-            Os valores de <strong>Saldo Atual</strong> e <strong>Patrimônio Total</strong> consideram todas as movimentações
-          </p>
         </div>
       </div>
     </Layout>
