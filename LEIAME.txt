@@ -1,0 +1,9 @@
+CONTAFY - ETAPA 2 (recorrencias, parcelas, contas a pagar, metas, CSV, testes)
+
+1) Copie TUDO deste zip para a raiz do projeto, substituindo os arquivos.
+2) APAGUE esta pasta do seu projeto (era uma copia da tela de lancamento
+   dentro da pasta de API e nao era usada):
+   src/pages/api/lancamento/
+3) Rode:  npm install        (instala o Vitest, usado nos testes)
+          npm test           (deve mostrar 16 testes passando)
+          npm run dev

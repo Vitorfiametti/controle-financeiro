@@ -23,7 +23,7 @@ interface Category {
 }
 
 export default function Lancamento() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const { edit } = router.query; // Pegar ID da transação para editar
   const hasLoadedTransaction = useRef(false); // Ref para controlar carregamento único
@@ -54,6 +54,10 @@ export default function Lancamento() {
   const [tagInput, setTagInput] = useState('');
   const [tagColor, setTagColor] = useState('#3b82f6'); // Azul padrão
 
+  // Repetição: única, parcelada ou recorrente (só ao criar)
+  const [repeticao, setRepeticao] = useState<'unica' | 'parcelada' | 'recorrente'>('unica');
+  const [numParcelas, setNumParcelas] = useState('2');
+
   // Dados dos novos itens
   const [newFornecedor, setNewFornecedor] = useState({ name: '' });
   const [newPaymentMethod, setNewPaymentMethod] = useState({ name: '' });
@@ -64,12 +68,13 @@ export default function Lancamento() {
   });
 
   useEffect(() => {
+    if (status === 'loading') return;
     if (!session) {
       router.push('/auth/signin');
       return;
     }
     loadAllData();
-  }, [session]);
+  }, [session, status]);
 
   // Carregar transação para editar
   useEffect(() => {
@@ -331,8 +336,18 @@ export default function Lancamento() {
         amount: parseFloat(valor),
         date: data,
         description: observacoes,
-        tags: tags
+        tags: tags,
+        ...(!isEditing && repeticao === 'parcelada' ? { parcelas: parseInt(numParcelas) } : {}),
+        ...(!isEditing && repeticao === 'recorrente' ? { recorrente: true } : {}),
       };
+
+      if (!isEditing && repeticao === 'parcelada') {
+        const n = parseInt(numParcelas);
+        if (!n || n < 2 || n > 72) {
+          toast.error('Informe de 2 a 72 parcelas');
+          return;
+        }
+      }
 
       // Se estiver editando, fazer PUT
       if (isEditing && editingId) {
@@ -358,7 +373,15 @@ export default function Lancamento() {
         });
 
         if (res.ok) {
-          toast.success('✅ Transação criada com sucesso!');
+          toast.success(
+            repeticao === 'parcelada'
+              ? `✅ Compra parcelada em ${numParcelas}x criada!`
+              : repeticao === 'recorrente'
+              ? '✅ Lançamento recorrente criado! Ele se repetirá todo mês.'
+              : '✅ Transação criada com sucesso!'
+          );
+          setRepeticao('unica');
+          setNumParcelas('2');
           // Limpar formulário
           setFornecedorId('');
           setPaymentMethodId('');
@@ -666,6 +689,62 @@ export default function Lancamento() {
                   placeholder="Digite observações adicionais (opcional)..."
                 />
               </div>
+
+              {/* Repetição (só ao criar) */}
+              {!isEditing && (
+                <div className="rounded-xl border border-gray-200 p-4 space-y-3">
+                  <label className="block text-sm font-semibold text-gray-700">🔁 Repetição:</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {[
+                      { id: 'unica', titulo: 'Única', desc: 'Acontece uma vez' },
+                      { id: 'parcelada', titulo: 'Parcelada', desc: 'Divide o valor em parcelas mensais' },
+                      { id: 'recorrente', titulo: 'Todo mês', desc: 'Aluguel, salário, assinaturas' },
+                    ].map((op) => (
+                      <button
+                        key={op.id}
+                        type="button"
+                        onClick={() => setRepeticao(op.id as any)}
+                        className={`text-left rounded-lg border-2 px-3 py-2 transition-colors ${
+                          repeticao === op.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                      >
+                        <span className="block text-sm font-semibold text-gray-800">{op.titulo}</span>
+                        <span className="block text-xs text-gray-500">{op.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {repeticao === 'parcelada' && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="text-sm text-gray-700">Número de parcelas:</label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={72}
+                        value={numParcelas}
+                        onChange={(e) => setNumParcelas(e.target.value)}
+                        className="w-24 px-3 py-2 border-2 border-gray-300 rounded-lg"
+                      />
+                      {valor && parseInt(numParcelas) >= 2 && (
+                        <span className="text-sm text-gray-600">
+                          = {parseInt(numParcelas)}x de{' '}
+                          <strong>
+                            {(parseFloat(valor) / parseInt(numParcelas)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                          </strong>{' '}
+                          (o valor informado é o <strong>total</strong> da compra)
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {repeticao === 'recorrente' && (
+                    <p className="text-sm text-gray-600">
+                      Será lançado todo dia <strong>{data ? Number(data.split('-')[2]) : '—'}</strong> de cada mês,
+                      começando na data escolhida. Você pode pausar ou encerrar em <strong>Recorrências</strong>.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Botão Salvar */}
               <button

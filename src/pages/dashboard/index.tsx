@@ -16,6 +16,7 @@ import {
   getLastDayOfMonth,
 } from '@/lib/utils';
 import OrcamentoCategorias from '@/components/Dashboard/OrcamentoCategorias';
+import { fimDeHoje } from '@/lib/utils/recorrencia';
 import { ITransaction } from '@/types';
 
 export default function Dashboard() {
@@ -55,8 +56,14 @@ export default function Dashboard() {
   // Calcular valores
   const receitas = useMemo(() => calculateReceitas(filteredTransactions), [filteredTransactions]);
   const despesas = useMemo(() => calculateDespesas(filteredTransactions), [filteredTransactions]);
-  const saldo = useMemo(() => calculateSaldoAtual(iTransactions), [iTransactions]);
-  const patrimonio = useMemo(() => calculatePatrimonioTotal(iTransactions, iInvestments as any), [iTransactions, iInvestments]);
+  // Saldo e patrimônio consideram só o que já aconteceu (até hoje).
+  // Parcelas e contas com data futura ficam em "Contas a pagar".
+  const ateHoje = useMemo(() => {
+    const limite = fimDeHoje();
+    return iTransactions.filter((t) => new Date(t.date) <= limite);
+  }, [iTransactions]);
+  const saldo = useMemo(() => calculateSaldoAtual(ateHoje), [ateHoje]);
+  const patrimonio = useMemo(() => calculatePatrimonioTotal(ateHoje, iInvestments as any), [ateHoje, iInvestments]);
 
   const clearFilters = () => {
     setDataInicio(getFirstDayOfMonth());
@@ -151,7 +158,7 @@ export default function Dashboard() {
         {/* Evolução + orçamento lado a lado em telas grandes */}
         <div className="grid grid-cols-1 2xl:grid-cols-3 gap-6">
           <div className="2xl:col-span-2">
-            <EvolucaoPatrimonial transactions={iTransactions} investments={iInvestments} />
+            <EvolucaoPatrimonial transactions={ateHoje} investments={iInvestments} />
           </div>
           <OrcamentoCategorias transactions={iTransactions} />
         </div>
@@ -164,7 +171,7 @@ export default function Dashboard() {
         </div>
 
         {/* Projeções */}
-        <ProjecoesFinanceiras transactions={iTransactions} />
+        <ProjecoesFinanceiras transactions={ateHoje} />
 
         {/* Maiores fornecedores */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">

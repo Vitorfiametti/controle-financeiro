@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import Layout from '@/components/Layout/Layout';
 import { toast } from 'react-hot-toast';
 import Head from 'next/head';
+import { gerarCSV, interpretarCSV, LinhaCSV } from '@/lib/utils/csv';
 
 interface Tag {
   text?: string;
@@ -39,7 +40,7 @@ interface Transaction {
 
 export default function Historico() {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -51,12 +52,13 @@ export default function Historico() {
   const [filterTag, setFilterTag] = useState('');
 
   useEffect(() => {
+    if (status === 'loading') return;
     if (!session) {
       router.push('/auth/signin');
       return;
     }
     loadTransactions();
-  }, [session]);
+  }, [session, status]);
 
   const loadTransactions = async () => {
     setLoading(true);
@@ -64,7 +66,6 @@ export default function Historico() {
       const res = await fetch('/api/transactions');
       if (res.ok) {
         const data = await res.json();
-        console.log('📦 Transações:', data);
         setTransactions(data);
       } else {
         toast.error('❌ Erro ao carregar transações');
@@ -74,6 +75,76 @@ export default function Historico() {
       toast.error('❌ Erro ao carregar transações');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // ===== Exportar / importar CSV =====
+  const inputArquivo = useRef<HTMLInputElement>(null);
+  const [importando, setImportando] = useState(false);
+
+  const exportarCSV = () => {
+    const nomeDe = (v: any) => (v && typeof v === 'object' ? v.name || v.nome : '') || '';
+    const linhas: LinhaCSV[] = filteredTransactions.map((t) => {
+      const d = new Date(t.date);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return {
+        data: iso,
+        tipo: t.type,
+        valor: t.amount,
+        descricao: t.description || '',
+        categoria: nomeDe(t.category),
+        fornecedor: nomeDe(t.fornecedor),
+        formaPagamento: nomeDe(t.paymentMethod),
+      };
+    });
+    if (linhas.length === 0) {
+      toast.error('Nada para exportar com os filtros atuais');
+      return;
+    }
+    const blob = new Blob([gerarCSV(linhas)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `contafy-lancamentos-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`${linhas.length} lançamentos exportados`);
+  };
+
+  const importarCSV = async (arquivo: File) => {
+    const texto = await arquivo.text();
+    const { linhas, erros } = interpretarCSV(texto);
+
+    if (linhas.length === 0) {
+      toast.error(erros[0] || 'Nenhuma linha válida no arquivo');
+      return;
+    }
+
+    const aviso = erros.length
+      ? `\n\n${erros.length} linha(s) com problema serão ignoradas:\n${erros.slice(0, 5).join('\n')}${erros.length > 5 ? '\n...' : ''}`
+      : '';
+    if (!confirm(`Importar ${linhas.length} lançamento(s)?${aviso}`)) return;
+
+    setImportando(true);
+    try {
+      const res = await fetch('/api/transactions/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ linhas }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message);
+      const c = json.criados;
+      const extras = c.categorias + c.fornecedores + c.formas;
+      toast.success(
+        `${json.importadas} lançamentos importados${extras ? ` (criados: ${c.categorias} categorias, ${c.fornecedores} fornecedores, ${c.formas} formas de pagamento)` : ''}`
+      );
+      loadTransactions();
+    } catch (e: any) {
+      toast.error(e.message || 'Erro ao importar');
+    } finally {
+      setImportando(false);
+      if (inputArquivo.current) inputArquivo.current.value = '';
     }
   };
 
@@ -255,9 +326,33 @@ export default function Historico() {
 
           {/* Filtros */}
           <div className="bg-white rounded-2xl shadow-lg p-6">
-            <h3 className="text-2xl font-bold text-gray-800 mb-4 text-center">
-              🔍 Filtros do Histórico
-            </h3>
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <h3 className="text-base font-semibold text-gray-800">🔍 Filtros do Histórico</h3>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <button
+                  onClick={exportarCSV}
+                  className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50"
+                  title="Baixa os lançamentos filtrados em CSV (abre no Excel)"
+                >
+                  ⬇️ Exportar CSV
+                </button>
+                <button
+                  onClick={() => inputArquivo.current?.click()}
+                  disabled={importando}
+                  className="px-3 py-1.5 text-sm font-medium rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  title="Colunas: Data; Tipo; Valor; Descrição; Categoria; Fornecedor; Forma de pagamento"
+                >
+                  {importando ? 'Importando...' : '⬆️ Importar CSV'}
+                </button>
+                <input
+                  ref={inputArquivo}
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={(e) => e.target.files?.[0] && importarCSV(e.target.files[0])}
+                />
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">

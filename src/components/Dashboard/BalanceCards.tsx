@@ -52,7 +52,7 @@ export default function BalanceCards({ receitas, despesas, saldo, patrimonio }: 
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
       <Card titulo="Receitas" valor={receitas} icone={icones.receita} cor="bg-green-50 text-green-600" legenda="No período selecionado" />
       <Card titulo="Despesas" valor={despesas} icone={icones.despesa} cor="bg-red-50 text-red-600" legenda="No período selecionado" />
-      <Card titulo="Saldo atual" valor={saldo} icone={icones.saldo} cor="bg-brand-50 text-brand-700" legenda="Todas as movimentações" negativo={saldo < 0} />
+      <Card titulo="Saldo atual" valor={saldo} icone={icones.saldo} cor="bg-brand-50 text-brand-700" legenda="Movimentações até hoje" negativo={saldo < 0} />
       <Card titulo="Patrimônio total" valor={patrimonio} icone={icones.patrimonio} cor="bg-purple-50 text-purple-600" legenda="Conta + investimentos" />
     </div>
   );

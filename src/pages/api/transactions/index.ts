@@ -6,6 +6,10 @@ import Transaction from '@/lib/models/Transaction';
 import Fornecedor from '@/lib/models/Fornecedor';
 import PaymentMethod from '@/lib/models/PaymentMethod';
 import Category from '@/lib/models/Category';
+import Recurrence from '@/lib/models/Recurrence';
+import { gerarRecorrencias } from '@/lib/services/gerarRecorrencias';
+import { dividirParcelas, somarMeses, competencia } from '@/lib/utils/recorrencia';
+import { randomUUID } from 'crypto';
 
 export default async function handler(
   req: NextApiRequest,
@@ -24,6 +28,13 @@ export default async function handler(
   switch (req.method) {
     case 'GET':
       try {
+        // Antes de listar, cria as transações das recorrências que já venceram
+        try {
+          await gerarRecorrencias(userId);
+        } catch (err) {
+          console.error('⚠️ Erro ao gerar recorrências:', err);
+        }
+
         const transactions = await (Transaction as any)
           .find({ userId: userId })
           .populate('fornecedor', 'name nome')
@@ -58,7 +69,9 @@ export default async function handler(
           amount, 
           date, 
           description,
-          tags
+          tags,
+          parcelas,   // número de parcelas (compra parcelada)
+          recorrente  // true = repetir todo mês
         } = req.body;
 
         // Validações
@@ -174,6 +187,55 @@ export default async function handler(
           (transactionData as any).tags = processedTags;
         }
 
+        const totalParcelas = Number(parcelas) || 1;
+
+        if (recorrente && totalParcelas > 1) {
+          return res.status(400).json({ message: 'Escolha parcelado OU recorrente, não os dois' });
+        }
+
+        // ===== Compra parcelada: cria uma transação por mês =====
+        if (totalParcelas > 1) {
+          if (!Number.isInteger(totalParcelas) || totalParcelas > 72) {
+            return res.status(400).json({ message: 'Número de parcelas inválido (2 a 72)' });
+          }
+          const valores = dividirParcelas(parseFloat(amount), totalParcelas);
+          const grupo = randomUUID();
+          const docs = valores.map((valor, i) => ({
+            ...transactionData,
+            amount: valor,
+            date: somarMeses(dateObj, i),
+            description: `${description ? description + ' ' : ''}(${i + 1}/${totalParcelas})`,
+            installmentGroup: grupo,
+            installmentNumber: i + 1,
+            installmentTotal: totalParcelas,
+          }));
+          const criadas = await (Transaction as any).insertMany(docs);
+          return res.status(201).json({ parcelas: criadas.length, installmentGroup: grupo });
+        }
+
+        // ===== Recorrente: cria o "molde" + a primeira ocorrência =====
+        if (recorrente) {
+          const recurrence = await (Recurrence as any).create({
+            userId,
+            fornecedor: fornecedorId,
+            paymentMethod: paymentMethodId,
+            category: categoryId,
+            type,
+            amount: parseFloat(amount),
+            description: description || '',
+            tags: processedTags,
+            dayOfMonth: dateObj.getDate(),
+            startDate: dateObj,
+          });
+          const transaction = await (Transaction as any).create({
+            ...transactionData,
+            description: description ? `${description} (recorrente)` : 'Lançamento recorrente',
+            recurrenceId: recurrence._id,
+            competencia: competencia(dateObj),
+          });
+          return res.status(201).json(transaction);
+        }
+
         const transaction = await (Transaction as any).create(transactionData);
 
         return res.status(201).json(transaction);
@@ -183,6 +245,27 @@ export default async function handler(
           message: error.message,
           error: 'Erro ao criar transação'
         });
+      }
+
+    case 'PATCH':
+      // Muda só a data (usado no "Pagar hoje" das contas a pagar)
+      try {
+        const { id } = req.query;
+        const { date } = req.body;
+        if (!id || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          return res.status(400).json({ message: 'ID e data (AAAA-MM-DD) são obrigatórios' });
+        }
+        const transaction = await (Transaction as any).findOneAndUpdate(
+          { _id: id, userId },
+          { date: new Date(date + 'T12:00:00') },
+          { new: true }
+        );
+        if (!transaction) {
+          return res.status(404).json({ message: 'Transação não encontrada' });
+        }
+        return res.status(200).json(transaction);
+      } catch (error: any) {
+        return res.status(500).json({ message: error.message });
       }
 
     case 'DELETE':

@@ -14,6 +14,9 @@ const icons = {
   perfil: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
   configuracoes:
     'M10.3 4.3c.4-1.8 3-1.8 3.4 0a1.7 1.7 0 002.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.5c1.9.5 1.9 3.1 0 3.5a1.7 1.7 0 00-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 00-2.6 1c-.4 1.9-3 1.9-3.4 0a1.7 1.7 0 00-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 00-1-2.6c-1.9-.4-1.9-3 0-3.5a1.7 1.7 0 001-2.5c-.9-1.6.9-3.3 2.4-2.4a1.7 1.7 0 002.6-1.1zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  contas: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+  recorrencias: 'M4 4v5h.6m14.8 2A8 8 0 004.6 9m0 0H9m11 11v-5h-.6m0 0a8 8 0 01-15.4-2m15.4 2H15',
+  metas: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-4a5 5 0 100-10 5 5 0 000 10zm0-4a1 1 0 100-2 1 1 0 000 2z',
   sair: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
   sol: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.4 6.4l-.7-.7M6.3 6.3l-.7-.7m12.8 0l-.7.7M6.3 17.7l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z',
   lua: 'M20.4 15.4A9 9 0 018.6 3.6 9 9 0 1020.4 15.4z',
@@ -33,6 +36,9 @@ const menuPrincipal = [
   { label: 'Painel', href: '/dashboard', icon: icons.dashboard },
   { label: 'Lançamentos', href: '/lancamento', icon: icons.lancamento },
   { label: 'Investimentos', href: '/investimentos', icon: icons.investimentos },
+  { label: 'Contas a pagar', href: '/contas', icon: icons.contas },
+  { label: 'Recorrências', href: '/recorrencias', icon: icons.recorrencias },
+  { label: 'Metas', href: '/metas', icon: icons.metas },
   { label: 'Histórico', href: '/historico', icon: icons.historico },
 ];
 
@@ -45,6 +51,9 @@ export const pageTitles: Record<string, { title: string; subtitle: string }> = {
   '/dashboard': { title: 'Painel', subtitle: 'Visão geral das suas finanças' },
   '/lancamento': { title: 'Lançamentos', subtitle: 'Registre receitas e despesas' },
   '/investimentos': { title: 'Investimentos', subtitle: 'Aplicações, resgates e rentabilidade' },
+  '/contas': { title: 'Contas a pagar e a receber', subtitle: 'Lançamentos com vencimento futuro' },
+  '/recorrencias': { title: 'Recorrências', subtitle: 'Receitas e despesas que se repetem todo mês' },
+  '/metas': { title: 'Metas', subtitle: 'Acompanhe quanto falta para seus objetivos' },
   '/historico': { title: 'Histórico', subtitle: 'Todas as movimentações registradas' },
   '/perfil': { title: 'Meu Perfil', subtitle: 'Seus dados e estatísticas' },
   '/configuracoes': { title: 'Configurações', subtitle: 'Categorias, fornecedores e formas de pagamento' },

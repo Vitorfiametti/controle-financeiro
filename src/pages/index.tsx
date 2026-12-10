@@ -82,26 +82,13 @@ export default function Home() {
                 </Link>
               </div>
 
-              {/* Stats */}
-              <div className="flex flex-wrap justify-center gap-8 text-center">
-                <div className="flex items-center gap-2">
-                  <div className="flex -space-x-2">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 border-2 border-white shadow"></div>
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 border-2 border-white shadow"></div>
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-pink-500 to-pink-600 border-2 border-white shadow"></div>
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-green-600 border-2 border-white shadow"></div>
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 border-2 border-white shadow"></div>
-                  </div>
-                  <span className="text-gray-700 font-semibold">10.000+ membros ativos</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <span key={star} className="text-yellow-400">⭐</span>
-                    ))}
-                  </div>
-                  <span className="text-gray-700 font-semibold">4.9/5</span>
-                </div>
+              {/* Destaques (o que o sistema realmente faz) */}
+              <div className="flex flex-wrap justify-center gap-3 text-sm">
+                {['Orçamento por categoria', 'Parcelas e recorrências', 'Metas de economia', 'Importa e exporta CSV', 'Modo escuro'].map((item) => (
+                  <span key={item} className="rounded-full border border-gray-200 bg-white px-3 py-1.5 font-medium text-gray-700 shadow-sm">
+                    ✓ {item}
+                  </span>
+                ))}
               </div>
             </div>
 
@@ -164,7 +151,7 @@ export default function Home() {
                   <span className="text-2xl">🛡️</span>
                 </div>
                 <h3 className="text-gray-800 font-bold text-xl mb-2">Segurança Total</h3>
-                <p className="text-gray-600">Dados protegidos com criptografia avançada</p>
+                <p className="text-gray-600">Login com Google e cada usuário vê apenas os próprios dados</p>
               </div>
 
               <div className="bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-2xl border-2 border-green-200 hover:border-green-400 transition-all group hover:scale-105 shadow-lg">
@@ -186,42 +173,23 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Stats Section */}
+        {/* O que dá para fazer */}
         <section className="py-20 px-6 bg-gradient-to-br from-blue-50 to-purple-50">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                  <span className="text-3xl">👥</span>
+          <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8">
+            {[
+              { icone: '📊', titulo: 'Painel completo', texto: 'Saldo, patrimônio e gráficos por categoria' },
+              { icone: '🎯', titulo: 'Orçamento e metas', texto: 'Limite por categoria e objetivos de economia' },
+              { icone: '🔁', titulo: 'Parcelas e recorrências', texto: 'Lançados automaticamente todo mês' },
+              { icone: '📥', titulo: 'CSV', texto: 'Importe extratos e exporte para o Excel' },
+            ].map((item) => (
+              <div key={item.titulo} className="text-center">
+                <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg border border-gray-200">
+                  <span className="text-3xl">{item.icone}</span>
                 </div>
-                <div className="text-4xl font-bold text-gray-800 mb-2">10,000+</div>
-                <div className="text-gray-600">Membros Ativos</div>
+                <div className="text-lg font-bold text-gray-800 mb-1">{item.titulo}</div>
+                <div className="text-sm text-gray-600">{item.texto}</div>
               </div>
-
-              <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                  <span className="text-3xl">⭐</span>
-                </div>
-                <div className="text-4xl font-bold text-gray-800 mb-2">98%</div>
-                <div className="text-gray-600">Satisfação</div>
-              </div>
-
-              <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                  <span className="text-3xl">📄</span>
-                </div>
-                <div className="text-4xl font-bold text-gray-800 mb-2">500+</div>
-                <div className="text-gray-600">Recursos</div>
-              </div>
-
-              <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                  <span className="text-3xl">🛡️</span>
-                </div>
-                <div className="text-4xl font-bold text-gray-800 mb-2">24/7</div>
-                <div className="text-gray-600">Suporte</div>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
 

@@ -125,8 +125,8 @@ export default function SignIn() {
                         <span className="text-2xl">💰</span>
                       </div>
                       <div className="flex-1">
-                        <h3 className="text-gray-800 font-bold text-lg mb-1">Controle Exclusivo</h3>
-                        <p className="text-gray-600 text-sm">Acesse ferramentas premium e experiências únicas</p>
+                        <h3 className="text-gray-800 font-bold text-lg mb-1">Tudo em um só lugar</h3>
+                        <p className="text-gray-600 text-sm">Receitas, despesas, investimentos e metas no mesmo painel</p>
                       </div>
                     </div>
                   </div>
@@ -137,8 +137,8 @@ export default function SignIn() {
                         <span className="text-2xl">👥</span>
                       </div>
                       <div className="flex-1">
-                        <h3 className="text-gray-800 font-bold text-lg mb-1">Comunidade VIP</h3>
-                        <p className="text-gray-600 text-sm">Conecte-se com membros exclusivos da comunidade</p>
+                        <h3 className="text-gray-800 font-bold text-lg mb-1">Planejamento do mês</h3>
+                        <p className="text-gray-600 text-sm">Orçamento por categoria, parcelas e contas a pagar</p>
                       </div>
                     </div>
                   </div>
@@ -149,23 +149,11 @@ export default function SignIn() {
                         <span className="text-2xl">🛡️</span>
                       </div>
                       <div className="flex-1">
-                        <h3 className="text-gray-800 font-bold text-lg mb-1">Segurança Total</h3>
-                        <p className="text-gray-600 text-sm">Seus dados protegidos com criptografia de ponta</p>
+                        <h3 className="text-gray-800 font-bold text-lg mb-1">Seus dados, só seus</h3>
+                        <p className="text-gray-600 text-sm">Login com Google e cada conta vê apenas os próprios lançamentos</p>
                       </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Avatares */}
-                <div className="flex items-center justify-center gap-3">
-                  <div className="flex -space-x-2">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 border-2 border-white shadow-lg"></div>
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-purple-600 border-2 border-white shadow-lg"></div>
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-pink-600 border-2 border-white shadow-lg"></div>
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-green-600 border-2 border-white shadow-lg"></div>
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 border-2 border-white shadow-lg"></div>
-                  </div>
-                  <span className="text-gray-600 text-sm font-medium">Mais de 10.000 membros ativos</span>
                 </div>
               </div>
             </div>
@@ -179,7 +167,7 @@ export default function SignIn() {
                   <div className="flex justify-center mb-6">
                     <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-100 border border-blue-200 rounded-full">
                       <span>✨</span>
-                      <span className="text-blue-600 text-sm font-semibold">Acesso Exclusivo</span>
+                      <span className="text-blue-600 text-sm font-semibold">Controle financeiro pessoal</span>
                     </div>
                   </div>
 
@@ -189,7 +177,7 @@ export default function SignIn() {
                       Bem-vindo de volta!
                     </h2>
                     <p className="text-gray-600 text-sm">
-                      Faça login para acessar seu conteúdo exclusivo
+                      Entre para ver suas finanças
                     </p>
                   </div>
 
@@ -228,11 +216,11 @@ export default function SignIn() {
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <span className="text-green-500">✓</span>
-                      <span>Acesso instantâneo ao conteúdo</span>
+                      <span>Sem instalar nada: funciona no navegador</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm text-gray-600">
                       <span className="text-green-500">✓</span>
-                      <span>Sincronização em todos os dispositivos</span>
+                      <span>Acesse do computador ou do celular</span>
                     </div>
                   </div>
 
@@ -311,28 +299,6 @@ export default function SignIn() {
                       {loading ? 'Carregando...' : isRegister ? 'Criar Conta' : 'Entrar'}
                     </button>
                   </form>
-
-                  {/* Segurança */}
-                  <div className="text-center mt-6">
-                    <p className="text-gray-500 text-xs flex items-center justify-center gap-1">
-                      <span>🛡️</span>
-                      <span>100% Seguro</span>
-                    </p>
-                  </div>
-
-                  {/* Termos */}
-                  <div className="text-center mt-4">
-                    <p className="text-gray-500 text-xs">
-                      Ao continuar, você concorda com nossos{' '}
-                      <Link href="#" className="text-blue-600 hover:text-blue-700 font-semibold">
-                        Termos de Serviço
-                      </Link>
-                      {' e '}
-                      <Link href="#" className="text-blue-600 hover:text-blue-700 font-semibold">
-                        Política de Privacidade
-                      </Link>
-                    </p>
-                  </div>
 
                   {/* Footer */}
                   <div className="text-center mt-6">

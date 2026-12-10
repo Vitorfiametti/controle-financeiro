@@ -50,7 +50,14 @@ const TransactionSchema = new mongoose.Schema({
   isInvestmentTransfer: {
     type: Boolean,
     default: false
-  }
+  },
+  // Parcelamento: todas as parcelas de uma compra têm o mesmo installmentGroup
+  installmentGroup: { type: String, default: null },
+  installmentNumber: { type: Number, default: null },
+  installmentTotal: { type: Number, default: null },
+  // Recorrência: de qual "molde" esta transação foi gerada e de qual mês ("AAAA-MM")
+  recurrenceId: { type: mongoose.Schema.Types.ObjectId, ref: 'Recurrence', default: null },
+  competencia: { type: String, default: null }
 }, {
   timestamps: true
 });
@@ -58,5 +65,10 @@ const TransactionSchema = new mongoose.Schema({
 // Índices para performance
 TransactionSchema.index({ userId: 1, date: -1 });
 TransactionSchema.index({ userId: 1, type: 1 });
+// Garante que a mesma recorrência não gere duas transações no mesmo mês
+TransactionSchema.index(
+  { recurrenceId: 1, competencia: 1 },
+  { unique: true, partialFilterExpression: { recurrenceId: { $type: 'objectId' } } }
+);
 
 export default mongoose.models.Transaction || mongoose.model('Transaction', TransactionSchema);

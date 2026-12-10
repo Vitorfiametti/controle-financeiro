@@ -190,11 +190,13 @@ export default function OrcamentoCategorias({ transactions }: Props) {
                     </div>
                     <p
                       className={`text-xs mt-1 ${
-                        percentual >= 100 ? 'text-red-600 font-semibold' : percentual >= 80 ? 'text-yellow-600' : 'text-gray-500'
+                        gasto > limite ? 'text-red-600 font-semibold' : percentual >= 80 ? 'text-yellow-600' : 'text-gray-500'
                       }`}
                     >
-                      {percentual >= 100
+                      {gasto > limite
                         ? `⚠️ Limite estourado em ${formatCurrency(gasto - limite)}`
+                        : percentual >= 100
+                        ? 'Limite atingido: 100% usado'
                         : percentual >= 80
                         ? `Atenção: ${percentual.toFixed(0)}% usado, restam ${formatCurrency(limite - gasto)}`
                         : `${percentual.toFixed(0)}% usado, restam ${formatCurrency(limite - gasto)}`}
