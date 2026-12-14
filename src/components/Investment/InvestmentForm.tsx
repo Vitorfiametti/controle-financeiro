@@ -1,53 +1,88 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
 
 interface InvestmentFormProps {
   onSubmit: (data: any) => Promise<void>;
   editingInvestment?: any;
   onCancelEdit?: () => void;
+  /** Instituições já usadas, para sugerir enquanto digita */
+  instituicoesSugeridas?: string[];
 }
 
-export default function InvestmentForm({ onSubmit, editingInvestment, onCancelEdit }: InvestmentFormProps) {
-  const [tipo, setTipo] = useState<'aplicacao' | 'resgate' | ''>('');
+export const CATEGORIAS_INVESTIMENTO = [
+  { nome: 'Tesouro Direto', icone: '🏛️' },
+  { nome: 'CDB', icone: '🏦' },
+  { nome: 'LCI/LCA', icone: '🏠' },
+  { nome: 'Poupança', icone: '🐷' },
+  { nome: 'Ações', icone: '📈' },
+  { nome: 'Fundos Imobiliários', icone: '🏢' },
+  { nome: 'Fundos de Investimento', icone: '📊' },
+  { nome: 'Criptomoedas', icone: '🪙' },
+  { nome: 'Previdência Privada', icone: '🧓' },
+  { nome: 'Outro', icone: '💼' },
+];
+
+export const iconeCategoria = (nome: string) =>
+  CATEGORIAS_INVESTIMENTO.find((c) => c.nome === nome)?.icone || '💼';
+
+/** Data de hoje no formato do input (AAAA-MM-DD), no fuso do usuário */
+const hojeISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const labelCls = 'block text-sm font-medium text-gray-700 mb-1.5';
+const inputCls = 'w-full px-3.5 py-2.5 border-2 border-gray-300 rounded-xl bg-white';
+
+export default function InvestmentForm({
+  onSubmit,
+  editingInvestment,
+  onCancelEdit,
+  instituicoesSugeridas = [],
+}: InvestmentFormProps) {
+  const [tipo, setTipo] = useState<'aplicacao' | 'resgate'>('aplicacao');
   const [categoria, setCategoria] = useState('');
   const [instituicao, setInstituicao] = useState('');
   const [valor, setValor] = useState('');
-  const [rentabilidade, setRentabilidade] = useState('0');
-  const [data, setData] = useState('');
+  const [rentabilidade, setRentabilidade] = useState('');
+  const [data, setData] = useState(hojeISO());
   const [observacao, setObservacao] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const categorias = [
-    'Ações',
-    'Tesouro Direto',
-    'CDB',
-    'LCI/LCA',
-    'Fundos Imobiliários',
-    'Fundos de Investimento',
-    'Poupança',
-    'Criptomoedas',
-    'Previdência Privada',
-    'Outro',
-  ];
 
   useEffect(() => {
     if (editingInvestment) {
       setTipo(editingInvestment.tipo);
       setCategoria(editingInvestment.categoria);
       setInstituicao(editingInvestment.instituicao);
-      setValor(editingInvestment.valor.toString());
-      setRentabilidade(editingInvestment.rentabilidade.toString());
-      setData(editingInvestment.data);
+      setValor(String(editingInvestment.valor));
+      setRentabilidade(editingInvestment.rentabilidade ? String(editingInvestment.rentabilidade) : '');
+      // A data pode vir como "2026-12-09T12:00:00.000Z": o input só aceita "2026-12-09"
+      setData(String(editingInvestment.data || '').slice(0, 10) || hojeISO());
       setObservacao(editingInvestment.observacao || '');
     } else {
-      setData(new Date().toISOString().split('T')[0]);
+      resetForm();
     }
   }, [editingInvestment]);
 
+  const resetForm = () => {
+    setTipo('aplicacao');
+    setCategoria('');
+    setInstituicao('');
+    setValor('');
+    setRentabilidade('');
+    setData(hojeISO());
+    setObservacao('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!tipo || !categoria || !instituicao || !valor || !data) {
-      alert('Preencha todos os campos obrigatórios!');
+
+    if (!categoria || !instituicao.trim() || !valor || !data) {
+      toast.error('Preencha tipo de investimento, instituição, valor e data');
+      return;
+    }
+    if (parseFloat(valor) <= 0) {
+      toast.error('O valor precisa ser maior que zero');
       return;
     }
 
@@ -56,177 +91,152 @@ export default function InvestmentForm({ onSubmit, editingInvestment, onCancelEd
       await onSubmit({
         tipo,
         categoria,
-        instituicao,
+        instituicao: instituicao.trim(),
         valor: parseFloat(valor),
-        rentabilidade: parseFloat(rentabilidade),
+        rentabilidade: parseFloat(rentabilidade) || 0,
         data,
         observacao,
       });
-
-      if (!editingInvestment) {
-        resetForm();
-      }
-    } catch (error: any) {
-      alert(error.message || 'Erro ao salvar investimento');
+      if (!editingInvestment) resetForm();
+    } catch {
+      // a página já mostra o erro
     } finally {
       setLoading(false);
     }
   };
 
-  const resetForm = () => {
-    setTipo('');
-    setCategoria('');
-    setInstituicao('');
-    setValor('');
-    setRentabilidade('0');
-    setData(new Date().toISOString().split('T')[0]);
-    setObservacao('');
-  };
-
-  const isFormValid = tipo && categoria && instituicao && valor && data;
+  const editando = Boolean(editingInvestment);
 
   return (
-    <div className={`bg-white rounded-2xl shadow-lg p-8 max-w-2xl mx-auto mb-8 ${editingInvestment ? 'border-4 border-yellow-400' : ''}`}>
-      <h2 className="text-3xl font-bold text-gray-800 mb-6 text-center">
-        {editingInvestment ? '✏️ Editar Investimento' : '💼 Nova Operação'}
-      </h2>
-
-      {editingInvestment && (
-        <div className="bg-yellow-100 border-2 border-yellow-400 rounded-lg p-4 mb-6 flex justify-between items-center">
-          <span className="text-yellow-800 font-semibold">🔔 Modo de Edição Ativo</span>
-          <button
-            onClick={onCancelEdit}
-            className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition"
-          >
-            ✖ Cancelar
+    <div className={`bg-white rounded-2xl shadow-lg p-6 ${editando ? 'ring-2 ring-yellow-400' : ''}`}>
+      <div className="flex items-center justify-between mb-5">
+        <h3 className="text-base font-semibold text-gray-800">{editando ? 'Editar operação' : 'Nova operação'}</h3>
+        {editando && (
+          <button type="button" onClick={onCancelEdit} className="text-sm font-medium text-gray-500 hover:text-gray-800">
+            Cancelar
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Tipo de Operação */}
-        <div>
-          <label className="block text-gray-700 font-semibold mb-2">💰 Tipo de Operação:</label>
-          <div className="grid grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Aplicação x Resgate */}
+        <div className="grid grid-cols-2 rounded-xl bg-gray-100 p-1">
+          {(
+            [
+              { id: 'aplicacao', label: '↑ Aplicação', ativo: 'text-green-600' },
+              { id: 'resgate', label: '↓ Resgate', ativo: 'text-blue-700' },
+            ] as const
+          ).map((op) => (
             <button
+              key={op.id}
               type="button"
-              onClick={() => setTipo('aplicacao')}
-              className={`py-4 rounded-lg font-semibold transition border-2 ${
-                tipo === 'aplicacao'
-                  ? 'bg-green-500 text-white border-green-500 scale-105'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-green-500'
+              onClick={() => setTipo(op.id)}
+              className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
+                tipo === op.id ? `bg-white shadow ${op.ativo}` : 'text-gray-500 hover:text-gray-800'
               }`}
             >
-              📈 Aplicação
+              {op.label}
             </button>
-            <button
-              type="button"
-              onClick={() => setTipo('resgate')}
-              className={`py-4 rounded-lg font-semibold transition border-2 ${
-                tipo === 'resgate'
-                  ? 'bg-blue-500 text-white border-blue-500 scale-105'
-                  : 'bg-white text-gray-700 border-gray-300 hover:border-blue-500'
-              }`}
-            >
-              💵 Resgate
-            </button>
-          </div>
+          ))}
         </div>
+        <p className="text-xs text-gray-500 -mt-2">
+          {tipo === 'aplicacao'
+            ? 'Dinheiro que saiu da conta e foi investido.'
+            : 'Dinheiro que saiu do investimento e voltou para a conta.'}
+        </p>
 
-        {/* Categoria */}
         <div>
-          <label className="block text-gray-700 font-semibold mb-2">📊 Tipo de Investimento:</label>
-          <select
-            value={categoria}
-            onChange={(e) => setCategoria(e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            required
-          >
-            <option value="">Selecione o tipo</option>
-            {categorias.map((cat) => (
-              <option key={cat} value={cat}>{cat}</option>
+          <label className={labelCls}>Tipo de investimento</label>
+          <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className={inputCls} required>
+            <option value="">Selecione</option>
+            {CATEGORIAS_INVESTIMENTO.map((c) => (
+              <option key={c.nome} value={c.nome}>
+                {c.icone} {c.nome}
+              </option>
             ))}
           </select>
         </div>
 
-        {/* Instituição */}
         <div>
-          <label className="block text-gray-700 font-semibold mb-2">🏦 Instituição (Banco/Corretora):</label>
+          <label className={labelCls}>Instituição</label>
           <input
             type="text"
+            list="instituicoes-sugeridas"
             value={instituicao}
             onChange={(e) => setInstituicao(e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            placeholder="Ex: XP Investimentos, Nubank, etc"
+            className={inputCls}
+            placeholder="Ex.: Nubank, XP, Banco do Brasil"
             required
           />
+          <datalist id="instituicoes-sugeridas">
+            {instituicoesSugeridas.map((i) => (
+              <option key={i} value={i} />
+            ))}
+          </datalist>
         </div>
 
-        {/* Data */}
-        <div>
-          <label className="block text-gray-700 font-semibold mb-2">📅 Data:</label>
-          <input
-            type="date"
-            value={data}
-            onChange={(e) => setData(e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            required
-          />
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelCls}>Valor</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">R$</span>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                inputMode="decimal"
+                value={valor}
+                onChange={(e) => setValor(e.target.value)}
+                className={`${inputCls} pl-10 font-semibold tabular`}
+                placeholder="0,00"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Data</label>
+            <input type="date" value={data} onChange={(e) => setData(e.target.value)} className={inputCls} required />
+          </div>
         </div>
 
-        {/* Valor */}
         <div>
-          <label className="block text-gray-700 font-semibold mb-2">💵 Valor (R$):</label>
-          <input
-            type="number"
-            step="0.01"
-            value={valor}
-            onChange={(e) => setValor(e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            placeholder="0,00"
-            required
-          />
+          <label className={labelCls}>
+            Rendimento <span className="font-normal text-gray-400">(opcional)</span>
+          </label>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">R$</span>
+            <input
+              type="number"
+              step="0.01"
+              inputMode="decimal"
+              value={rentabilidade}
+              onChange={(e) => setRentabilidade(e.target.value)}
+              className={`${inputCls} pl-10 tabular`}
+              placeholder="0,00"
+            />
+          </div>
+          <p className="text-xs text-gray-500 mt-1">Quanto rendeu (lucro) ou perdeu (use valor negativo).</p>
         </div>
 
-        {/* Rentabilidade */}
         <div>
-          <label className="block text-gray-700 font-semibold mb-2">📈 Rentabilidade (R$):</label>
-          <input
-            type="number"
-            step="0.01"
-            value={rentabilidade}
-            onChange={(e) => setRentabilidade(e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            placeholder="0,00"
-          />
-          <p className="text-sm text-gray-500 mt-2">
-            Informe quanto este investimento rendeu (lucro ou prejuízo)
-          </p>
-        </div>
-
-        {/* Observações */}
-        <div>
-          <label className="block text-gray-700 font-semibold mb-2">📝 Observações:</label>
+          <label className={labelCls}>
+            Observações <span className="font-normal text-gray-400">(opcional)</span>
+          </label>
           <textarea
             value={observacao}
             onChange={(e) => setObservacao(e.target.value)}
-            className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            placeholder="Detalhes sobre o investimento (opcional)..."
-            rows={3}
+            className={`${inputCls} resize-none`}
+            rows={2}
+            placeholder="Ex.: vence em 2028, 110% do CDI"
           />
         </div>
 
-        {/* Botão Submit */}
         <button
           type="submit"
-          disabled={!isFormValid || loading}
-          className={`w-full py-4 rounded-lg font-bold text-lg transition ${
-            editingInvestment
-              ? 'bg-gradient-to-r from-yellow-400 to-yellow-500 hover:from-yellow-500 hover:to-yellow-600 text-gray-900'
-              : 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white'
-          } disabled:opacity-50 disabled:cursor-not-allowed`}
+          disabled={loading}
+          className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          {loading ? 'Salvando...' : editingInvestment ? '✏️ Atualizar Investimento' : '💾 Salvar Investimento'}
+          {loading ? 'Salvando...' : editando ? 'Salvar alterações' : tipo === 'aplicacao' ? 'Registrar aplicação' : 'Registrar resgate'}
         </button>
       </form>
     </div>

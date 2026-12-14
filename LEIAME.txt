@@ -1,9 +1,8 @@
-CONTAFY - ETAPA 2 (recorrencias, parcelas, contas a pagar, metas, CSV, testes)
+CONTAFY - NOVAS TELAS DE LANCAMENTOS E INVESTIMENTOS
+(este zip ja inclui tudo da etapa 2; pode aplicar mesmo se ja aplicou a etapa 2)
 
 1) Copie TUDO deste zip para a raiz do projeto, substituindo os arquivos.
-2) APAGUE esta pasta do seu projeto (era uma copia da tela de lancamento
-   dentro da pasta de API e nao era usada):
-   src/pages/api/lancamento/
-3) Rode:  npm install        (instala o Vitest, usado nos testes)
-          npm test           (deve mostrar 16 testes passando)
+2) Se ainda existir, APAGUE a pasta:  src/pages/api/lancamento/
+3) Rode:  npm install
+          npm test        (16 testes passando)
           npm run dev
