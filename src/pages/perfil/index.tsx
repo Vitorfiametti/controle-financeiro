@@ -1,449 +1,227 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import Layout from '@/components/Layout/Layout';
 import Head from 'next/head';
-import { toast } from 'react-hot-toast';
+import Link from 'next/link';
+import Layout from '@/components/Layout/Layout';
+import { formatCurrency } from '@/lib/utils';
+import { calcularPerfil, PerfilFinanceiro } from '@/lib/utils/perfilFinanceiro';
 
-interface UserStats {
-  totalTransactions: number;
-  totalReceitas: number;
-  totalDespesas: number;
-  saldoMensal: number;
-  maiorDespesa: { description: string; amount: number };
-  categoriaMaisGasta: { name: string; total: number };
-  economiaMedia: number;
-  diasAtivos: number;
+function iniciais(nome?: string | null) {
+  if (!nome) return 'U';
+  const p = nome.trim().split(' ');
+  return (p.length > 1 ? p[0][0] + p[p.length - 1][0] : p[0][0]).toUpperCase();
 }
 
-interface Badge {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  unlocked: boolean;
-  color: string;
+function rotuloNota(n: number) {
+  if (n >= 80) return { texto: 'Excelente', cor: 'text-green-600', anel: '#16a34a' };
+  if (n >= 60) return { texto: 'Boa', cor: 'text-brand-700', anel: '#019e90' };
+  if (n >= 40) return { texto: 'Regular', cor: 'text-yellow-600', anel: '#ca8a04' };
+  return { texto: 'Precisa de atenção', cor: 'text-red-600', anel: '#e11d48' };
 }
 
 export default function Perfil() {
   const { data: session } = useSession();
+  const [perfil, setPerfil] = useState<PerfilFinanceiro | null>(null);
+  const [membroDesde, setMembroDesde] = useState<string | null>(null);
+  const [totalMetas, setTotalMetas] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<UserStats | null>(null);
-  const [perfilFinanceiro, setPerfilFinanceiro] = useState('');
-  const [healthScore, setHealthScore] = useState(0);
-  const [isEditing, setIsEditing] = useState(false);
-  const [metaMensal, setMetaMensal] = useState(0);
-
-  const badges: Badge[] = [
-    {
-      id: '1',
-      name: 'Primeiro Passo',
-      description: 'Registrou sua primeira transação',
-      icon: '🎯',
-      unlocked: (stats?.totalTransactions || 0) >= 1,
-      color: 'from-blue-500 to-blue-600',
-    },
-    {
-      id: '2',
-      name: 'Organizador',
-      description: 'Registrou 10 transações',
-      icon: '📊',
-      unlocked: (stats?.totalTransactions || 0) >= 10,
-      color: 'from-green-500 to-green-600',
-    },
-    {
-      id: '3',
-      name: 'Econômico',
-      description: 'Saldo positivo no mês',
-      icon: '💰',
-      unlocked: (stats?.saldoMensal || 0) > 0,
-      color: 'from-yellow-500 to-yellow-600',
-    },
-    {
-      id: '4',
-      name: 'Investidor',
-      description: 'Economizou mais de R$ 1.000',
-      icon: '📈',
-      unlocked: (stats?.saldoMensal || 0) >= 1000,
-      color: 'from-purple-500 to-purple-600',
-    },
-    {
-      id: '5',
-      name: 'Disciplinado',
-      description: '30 dias ativos',
-      icon: '🔥',
-      unlocked: (stats?.diasAtivos || 0) >= 30,
-      color: 'from-orange-500 to-orange-600',
-    },
-    {
-      id: '6',
-      name: 'Milionário',
-      description: 'Receitas acima de R$ 10.000',
-      icon: '💎',
-      unlocked: (stats?.totalReceitas || 0) >= 10000,
-      color: 'from-pink-500 to-pink-600',
-    },
-  ];
 
   useEffect(() => {
-    loadStats();
+    const carregar = async () => {
+      try {
+        const [tx, inv, me, metas] = await Promise.all([
+          fetch('/api/transactions').then((r) => (r.ok ? r.json() : [])),
+          fetch('/api/investments').then((r) => (r.ok ? r.json() : [])),
+          fetch('/api/user/me').then((r) => (r.ok ? r.json() : null)),
+          fetch('/api/goals').then((r) => (r.ok ? r.json() : [])),
+        ]);
+        setPerfil(calcularPerfil(tx, Array.isArray(inv) ? inv : []));
+        setMembroDesde(me?.criadoEm || null);
+        setTotalMetas(Array.isArray(metas) ? metas.length : 0);
+      } finally {
+        setLoading(false);
+      }
+    };
+    carregar();
   }, []);
 
-  const loadStats = async () => {
-    try {
-      const res = await fetch('/api/transactions');
-      if (res.ok) {
-        const transactions = await res.json();
-        
-        const receitas = transactions.filter((t: any) => t.type === 'receita');
-        const despesas = transactions.filter((t: any) => t.type === 'despesa');
-        
-        const totalReceitas = receitas.reduce((sum: number, t: any) => sum + t.amount, 0);
-        const totalDespesas = despesas.reduce((sum: number, t: any) => sum + t.amount, 0);
-        const saldoMensal = totalReceitas - totalDespesas;
-
-        const maiorDespesa = despesas.length > 0
-          ? despesas.reduce((max: any, t: any) => t.amount > max.amount ? t : max)
-          : { description: 'Nenhuma', amount: 0 };
-
-        const categorias: { [key: string]: number } = {};
-        despesas.forEach((t: any) => {
-          categorias[t.category] = (categorias[t.category] || 0) + t.amount;
-        });
-        const categoriaMaisGasta = Object.entries(categorias).length > 0
-          ? Object.entries(categorias).reduce((max, curr) => curr[1] > max[1] ? curr : max)
-          : ['Nenhuma', 0];
-
-        const diasAtivos = transactions.length > 0 ? Math.min(transactions.length * 2, 365) : 0;
-
-        const userStats: UserStats = {
-          totalTransactions: transactions.length,
-          totalReceitas,
-          totalDespesas,
-          saldoMensal,
-          maiorDespesa: { description: maiorDespesa.description, amount: maiorDespesa.amount },
-          categoriaMaisGasta: { 
-            name: String(categoriaMaisGasta[0]), 
-            total: Number(categoriaMaisGasta[1]) 
-        },
-          economiaMedia: saldoMensal,
-          diasAtivos,
-        };
-
-        setStats(userStats);
-        calcularPerfil(userStats);
-        calcularHealthScore(userStats);
-      }
-    } catch (error) {
-      console.error('Erro ao carregar estatísticas:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const calcularPerfil = (stats: UserStats) => {
-    const taxaEconomia = stats.totalReceitas > 0 
-      ? (stats.saldoMensal / stats.totalReceitas) * 100 
-      : 0;
-
-    if (taxaEconomia >= 30) {
-      setPerfilFinanceiro('Econômico 💰');
-    } else if (taxaEconomia >= 10) {
-      setPerfilFinanceiro('Equilibrado ⚖️');
-    } else if (taxaEconomia >= 0) {
-      setPerfilFinanceiro('Moderado 📊');
-    } else {
-      setPerfilFinanceiro('Gastador 💸');
-    }
-  };
-
-  const calcularHealthScore = (stats: UserStats) => {
-    let score = 50;
-
-    if (stats.saldoMensal > 0) score += 30;
-    
-    const taxaEconomia = stats.totalReceitas > 0 
-      ? (stats.saldoMensal / stats.totalReceitas) * 100 
-      : 0;
-    if (taxaEconomia >= 20) score += 20;
-
-    if (stats.diasAtivos >= 7) score += 10;
-
-    setHealthScore(Math.min(Math.max(score, 0), 100));
-  };
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return 'text-green-500';
-    if (score >= 60) return 'text-yellow-500';
-    if (score >= 40) return 'text-orange-500';
-    return 'text-red-500';
-  };
-
-  const getScoreLabel = (score: number) => {
-    if (score >= 80) return 'Excelente';
-    if (score >= 60) return 'Bom';
-    if (score >= 40) return 'Regular';
-    return 'Precisa Melhorar';
-  };
-
-  const handleSaveMeta = async () => {
-    toast.success('Meta salva com sucesso!');
-    setIsEditing(false);
-  };
-
-  if (loading) {
+  if (loading || !perfil) {
     return (
       <Layout>
-        <div className="flex justify-center items-center h-96">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-500 border-t-transparent"></div>
+        <div className="flex h-96 items-center justify-center">
+          <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-gray-200 border-t-blue-600"></div>
         </div>
       </Layout>
     );
   }
 
+  const nota = rotuloNota(perfil.nota);
+  const circ = 2 * Math.PI * 42;
+
+  // Conquistas com regras reais (todas calculadas a partir dos dados)
+  const conquistas = [
+    { icone: '🎯', nome: 'Primeiro passo', desc: 'Registrou o primeiro lançamento', ok: perfil.totalLancamentos >= 1 },
+    { icone: '📊', nome: 'Organizado', desc: 'Registrou 50 lançamentos', ok: perfil.totalLancamentos >= 50 },
+    { icone: '📅', nome: 'Constante', desc: 'Registros em 6 meses diferentes', ok: perfil.mesesComRegistro >= 6 },
+    { icone: '🟢', nome: 'No azul', desc: 'Gastou menos do que ganhou nos últimos 3 meses', ok: perfil.mesesNoAzul === 3 },
+    { icone: '🐷', nome: 'Poupador', desc: 'Guardou 20% ou mais nos últimos 3 meses', ok: (perfil.taxaEconomia3m ?? -1) >= 20 },
+    { icone: '📈', nome: 'Investidor', desc: 'Tem dinheiro investido', ok: perfil.patrimonioInvestido > 0 },
+    { icone: '🏁', nome: 'Com objetivo', desc: 'Criou uma meta de economia', ok: totalMetas > 0 },
+  ];
+  const desbloqueadas = conquistas.filter((c) => c.ok).length;
+
   return (
     <>
       <Head>
-        <title>Meu Perfil - ContaFy</title>
+        <title>Meu Perfil · Contafy</title>
       </Head>
 
       <Layout>
         <div className="space-y-6">
-          {/* Cabeçalho do Perfil */}
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-3xl p-8 shadow-2xl">
-            <div className="flex flex-col md:flex-row items-center gap-6">
-              {/* Avatar */}
-              <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center shadow-xl text-6xl">
-                {session?.user?.image ? (
-                  <img src={session.user.image} alt="Avatar" className="w-full h-full rounded-full" />
-                ) : (
-                  <span>👤</span>
-                )}
+          {/* Cabeçalho + nota */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <section className="bg-white rounded-2xl shadow-lg p-6 flex items-center gap-5">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-2xl font-bold text-white">
+                {iniciais(session?.user?.name)}
               </div>
-
-              {/* Info */}
-              <div className="flex-1 text-center md:text-left">
-                <h1 className="text-4xl font-bold text-white mb-2">
-                  {session?.user?.name || 'Usuário'}
-                </h1>
-                <p className="text-blue-100 text-lg mb-4">
-                  {session?.user?.email}
+              <div className="min-w-0">
+                <h2 className="truncate text-xl font-bold text-gray-900">{session?.user?.name}</h2>
+                <p className="truncate text-sm text-gray-500">{session?.user?.email}</p>
+                <p className="mt-1 text-xs text-gray-500">
+                  {membroDesde
+                    ? `Usando o Contafy desde ${new Date(membroDesde).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`
+                    : ''}
                 </p>
-                <div className="flex flex-wrap gap-3 justify-center md:justify-start">
-                  <span className="px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-white font-semibold">
-                    {perfilFinanceiro}
-                  </span>
-                  <span className="px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full text-white font-semibold">
-                    🔥 {stats?.diasAtivos} dias ativos
-                  </span>
+                <Link href="/configuracoes?aba=conta" className="mt-2 inline-block text-sm font-medium text-blue-600 hover:underline">
+                  Editar conta
+                </Link>
+              </div>
+            </section>
+
+            <section className="xl:col-span-2 bg-white rounded-2xl shadow-lg p-6 flex flex-col md:flex-row gap-6 md:items-center">
+              <div className="relative h-28 w-28 shrink-0 self-center">
+                <svg viewBox="0 0 100 100" className="h-28 w-28 -rotate-90">
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="#e2e8f0" strokeWidth="9" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="42"
+                    fill="none"
+                    stroke={nota.anel}
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={circ}
+                    strokeDashoffset={circ * (1 - perfil.nota / 100)}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl font-bold text-gray-900">{perfil.nota}</span>
+                  <span className="text-[11px] text-gray-500">de 100</span>
                 </div>
               </div>
-
-              {/* Health Score */}
-              <div className="text-center">
-                <div className="relative w-32 h-32">
-                  <svg className="w-full h-full transform -rotate-90">
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r="56"
-                      stroke="rgba(255,255,255,0.2)"
-                      strokeWidth="8"
-                      fill="none"
-                    />
-                    <circle
-                      cx="64"
-                      cy="64"
-                      r="56"
-                      stroke="white"
-                      strokeWidth="8"
-                      fill="none"
-                      strokeDasharray={`${(healthScore / 100) * 352} 352`}
-                      className="transition-all duration-1000"
-                    />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-4xl font-bold text-white">{healthScore}</span>
-                    <span className="text-xs text-white/80">Score</span>
-                  </div>
-                </div>
-                <p className="text-white font-semibold mt-2">
-                  {getScoreLabel(healthScore)}
-                </p>
+              <div className="flex-1">
+                <p className="text-sm text-gray-500">Saúde financeira</p>
+                <p className={`text-lg font-bold ${nota.cor}`}>{nota.texto}</p>
+                <ul className="mt-3 space-y-1.5">
+                  {perfil.criterios.map((c) => (
+                    <li key={c.texto} className="flex items-center gap-2 text-sm">
+                      <span className={c.pontos === c.maximo ? 'text-green-600' : c.pontos > 0 ? 'text-yellow-600' : 'text-gray-400'}>
+                        {c.pontos === c.maximo ? '✔' : c.pontos > 0 ? '◐' : '○'}
+                      </span>
+                      <span className="text-gray-700 flex-1">{c.texto}</span>
+                      <span className="text-xs text-gray-500 tabular">
+                        {c.pontos}/{c.maximo}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* Insights */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Maior Despesa */}
-            <div className="bg-white rounded-2xl p-6 shadow-lg border-2 border-gray-200">
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-4xl">🏆</span>
-                <h3 className="text-xl font-bold text-gray-800">Maior Despesa</h3>
-              </div>
-              <p className="text-gray-600 mb-2">{stats?.maiorDespesa.description}</p>
-              <p className="text-3xl font-bold text-red-600">
-                R$ {stats?.maiorDespesa.amount.toFixed(2)}
-              </p>
-            </div>
-
-            {/* Categoria Mais Gasta */}
-            <div className="bg-white rounded-2xl p-6 shadow-lg border-2 border-gray-200">
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-4xl">🎯</span>
-                <h3 className="text-xl font-bold text-gray-800">Categoria Top</h3>
-              </div>
-              <p className="text-gray-600 mb-2">{stats?.categoriaMaisGasta.name}</p>
-              <p className="text-3xl font-bold text-orange-600">
-                R$ {stats?.categoriaMaisGasta.total.toFixed(2)}
-              </p>
-            </div>
-          </div>
-
-          {/* Meta Mensal */}
-          <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-2xl p-6 shadow-lg border-2 border-green-200">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <span className="text-4xl">🎯</span>
-                <h3 className="text-2xl font-bold text-gray-800">Meta Mensal de Economia</h3>
-              </div>
-              <button
-                onClick={() => setIsEditing(!isEditing)}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl transition-all"
+          {/* Números dos últimos 3 meses */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6">
+            <div className="bg-white rounded-2xl shadow-lg p-5">
+              <p className="text-sm font-medium text-gray-500">Quanto você guarda</p>
+              <p
+                className={`mt-2 text-2xl font-bold tabular ${
+                  perfil.taxaEconomia3m === null ? 'text-gray-400' : perfil.taxaEconomia3m >= 0 ? 'text-green-600' : 'text-red-600'
+                }`}
               >
-                {isEditing ? 'Cancelar' : 'Editar'}
-              </button>
+                {perfil.taxaEconomia3m === null ? '—' : `${perfil.taxaEconomia3m.toLocaleString('pt-BR')}%`}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">das receitas, nos últimos 3 meses</p>
             </div>
-
-            {isEditing ? (
-              <div className="flex gap-4">
-                <input
-                  type="number"
-                  value={metaMensal}
-                  onChange={(e) => setMetaMensal(Number(e.target.value))}
-                  className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  placeholder="Ex: 1000"
-                />
-                <button
-                  onClick={handleSaveMeta}
-                  className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-xl transition-all"
-                >
-                  Salvar
-                </button>
-              </div>
-            ) : (
-              <div>
-                <p className="text-4xl font-bold text-green-600 mb-2">
-                  R$ {metaMensal.toFixed(2)}
-                </p>
-                <p className="text-gray-600">
-                  Progresso: R$ {stats?.saldoMensal.toFixed(2)} / R$ {metaMensal.toFixed(2)}
-                </p>
-                {metaMensal > 0 && (
-                  <div className="mt-4">
-                    <div className="w-full bg-gray-200 rounded-full h-4">
-                      <div
-                        className="bg-gradient-to-r from-green-500 to-green-600 h-4 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min((stats?.saldoMensal || 0) / metaMensal * 100, 100)}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-2">
-                      {((stats?.saldoMensal || 0) / metaMensal * 100).toFixed(1)}% da meta
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
+            <div className="bg-white rounded-2xl shadow-lg p-5">
+              <p className="text-sm font-medium text-gray-500">Gasto médio por mês</p>
+              <p className="mt-2 text-2xl font-bold text-gray-900 tabular">{formatCurrency(perfil.gastoMedioMensal)}</p>
+              <p className="mt-1 text-xs text-gray-500">média dos últimos 3 meses</p>
+            </div>
+            <div className="bg-white rounded-2xl shadow-lg p-5">
+              <p className="text-sm font-medium text-gray-500">Investido</p>
+              <p className="mt-2 text-2xl font-bold text-gray-900 tabular">{formatCurrency(perfil.patrimonioInvestido)}</p>
+              <p className="mt-1 text-xs text-gray-500">aplicado + rendimentos</p>
+            </div>
+            <div className="bg-white rounded-2xl shadow-lg p-5">
+              <p className="text-sm font-medium text-gray-500">Lançamentos</p>
+              <p className="mt-2 text-2xl font-bold text-gray-900 tabular">{perfil.totalLancamentos}</p>
+              <p className="mt-1 text-xs text-gray-500">em {perfil.mesesComRegistro} {perfil.mesesComRegistro === 1 ? 'mês' : 'meses'}</p>
+            </div>
           </div>
 
-          {/* Badges/Conquistas */}
-          <div className="bg-white rounded-2xl p-6 shadow-lg border-2 border-gray-200">
-            <div className="flex items-center gap-3 mb-6">
-              <span className="text-4xl">🏅</span>
-              <h3 className="text-2xl font-bold text-gray-800">Conquistas</h3>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {badges.map((badge) => (
-                <div
-                  key={badge.id}
-                  className={`relative p-6 rounded-2xl text-center transition-all ${
-                    badge.unlocked
-                      ? `bg-gradient-to-br ${badge.color} shadow-lg hover:scale-105`
-                      : 'bg-gray-100 opacity-50'
-                  }`}
-                >
-                  <div className="text-5xl mb-3">{badge.icon}</div>
-                  <h4 className={`font-bold mb-1 ${badge.unlocked ? 'text-white' : 'text-gray-600'}`}>
-                    {badge.name}
-                  </h4>
-                  <p className={`text-xs ${badge.unlocked ? 'text-white/80' : 'text-gray-500'}`}>
-                    {badge.description}
+          {/* Destaques dos últimos 12 meses */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="bg-white rounded-2xl shadow-lg p-5">
+              <p className="text-sm font-medium text-gray-500">Maior despesa (últimos 12 meses)</p>
+              {perfil.maiorDespesa ? (
+                <div className="mt-3 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-gray-800">{perfil.maiorDespesa.nome}</p>
+                    <p className="text-xs text-gray-500">{perfil.maiorDespesa.data.toLocaleDateString('pt-BR')}</p>
+                  </div>
+                  <p className="text-xl font-bold text-red-600 tabular">{formatCurrency(perfil.maiorDespesa.valor)}</p>
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-gray-500">Nenhuma despesa no período.</p>
+              )}
+            </section>
+            <section className="bg-white rounded-2xl shadow-lg p-5">
+              <p className="text-sm font-medium text-gray-500">Onde você mais gasta (últimos 12 meses)</p>
+              {perfil.categoriaMaisGasta ? (
+                <div className="mt-3 flex items-center justify-between gap-4">
+                  <p className="truncate font-semibold text-gray-800">
+                    {perfil.categoriaMaisGasta.icone} {perfil.categoriaMaisGasta.nome}
                   </p>
-                  {badge.unlocked && (
-                    <div className="absolute top-2 right-2 w-6 h-6 bg-white rounded-full flex items-center justify-center">
-                      <span className="text-green-600">✓</span>
-                    </div>
-                  )}
+                  <p className="text-xl font-bold text-gray-900 tabular">{formatCurrency(perfil.categoriaMaisGasta.valor)}</p>
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-gray-500">Nenhuma despesa no período.</p>
+              )}
+            </section>
+          </div>
+
+          {/* Conquistas */}
+          <section className="bg-white rounded-2xl shadow-lg p-6">
+            <div className="flex items-baseline justify-between mb-4">
+              <h3 className="text-base font-semibold text-gray-800">Conquistas</h3>
+              <span className="text-sm text-gray-500">
+                {desbloqueadas} de {conquistas.length}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 gap-3">
+              {conquistas.map((c) => (
+                <div
+                  key={c.nome}
+                  title={c.desc}
+                  className={`rounded-xl border p-3 text-center ${c.ok ? 'border-blue-200 bg-blue-50' : 'border-gray-200 opacity-50 grayscale'}`}
+                >
+                  <div className="text-2xl">{c.icone}</div>
+                  <p className="mt-1 text-sm font-semibold text-gray-800">{c.nome}</p>
+                  <p className="text-[11px] leading-tight text-gray-500">{c.desc}</p>
                 </div>
               ))}
             </div>
-
-            <div className="mt-6 p-4 bg-blue-50 rounded-xl border-2 border-blue-200">
-              <p className="text-center text-gray-700">
-                <span className="font-bold text-blue-600">
-                  {badges.filter(b => b.unlocked).length}/{badges.length}
-                </span>
-                {' '}conquistas desbloqueadas! Continue assim! 🎉
-              </p>
-            </div>
-          </div>
-
-          {/* Dicas Personalizadas */}
-          <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl p-6 shadow-lg border-2 border-purple-200">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="text-4xl">💡</span>
-              <h3 className="text-2xl font-bold text-gray-800">Dicas Para Você</h3>
-            </div>
-
-            <div className="space-y-3">
-              {stats && stats.saldoMensal < 0 && (
-                <div className="flex items-start gap-3 p-4 bg-white rounded-xl">
-                  <span className="text-2xl">⚠️</span>
-                  <div>
-                    <h4 className="font-bold text-gray-800 mb-1">Atenção ao Saldo Negativo</h4>
-                    <p className="text-gray-600 text-sm">
-                      Suas despesas estão maiores que suas receitas. Tente reduzir gastos desnecessários.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {stats && stats.totalTransactions < 10 && (
-                <div className="flex items-start gap-3 p-4 bg-white rounded-xl">
-                  <span className="text-2xl">📝</span>
-                  <div>
-                    <h4 className="font-bold text-gray-800 mb-1">Continue Registrando</h4>
-                    <p className="text-gray-600 text-sm">
-                      Quanto mais você registrar suas transações, melhor será sua análise financeira!
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {stats && stats.saldoMensal > 0 && (
-                <div className="flex items-start gap-3 p-4 bg-white rounded-xl">
-                  <span className="text-2xl">🎉</span>
-                  <div>
-                    <h4 className="font-bold text-gray-800 mb-1">Parabéns!</h4>
-                    <p className="text-gray-600 text-sm">
-                      Você está economizando! Continue assim e considere investir esse dinheiro.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          </section>
         </div>
       </Layout>
     </>

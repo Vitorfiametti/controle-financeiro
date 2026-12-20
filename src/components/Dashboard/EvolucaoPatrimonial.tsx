@@ -1,259 +1,187 @@
-import { useMemo, useState } from 'react';
-import { ITransaction } from '@/types';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Filler,
+  Tooltip,
+  Legend,
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
+import { serieEvolucao } from '@/lib/utils/evolucao';
+import { formatCurrency } from '@/lib/utils';
+
+// O Chart.js só carrega as partes que a gente registra (deixa o site mais leve)
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
 interface EvolucaoPatrimonialProps {
-  transactions: ITransaction[];
+  transactions: any[];
   investments: any[];
 }
 
-type Period = '6meses' | '1ano' | 'tudo';
+type Period = 6 | 12 | 'tudo';
+
+const CORES = {
+  saldo: '#019e90', // brand
+  investimentos: '#eab308', // amarelo
+  patrimonio: '#6366f1', // índigo
+};
+
+/** Acompanha o modo escuro (a classe fica no <body>) para ajustar as cores dos eixos */
+function useModoEscuro() {
+  const [escuro, setEscuro] = useState(false);
+  useEffect(() => {
+    const atualizar = () => setEscuro(document.body.classList.contains('dark-mode'));
+    atualizar();
+    const obs = new MutationObserver(atualizar);
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, []);
+  return escuro;
+}
 
 export default function EvolucaoPatrimonial({ transactions, investments }: EvolucaoPatrimonialProps) {
-  const [period, setPeriod] = useState<Period>('6meses');
+  const [period, setPeriod] = useState<Period>(6);
+  const escuro = useModoEscuro();
 
-  const chartData = useMemo(() => {
-    // Ordenar transações por data
-    const sortedTransactions = [...transactions].sort((a, b) => 
-      new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
+  const pontos = useMemo(
+    () => serieEvolucao(transactions, investments, period),
+    [transactions, investments, period]
+  );
 
-    // Calcular evolução mês a mês
-    const monthlyData = new Map<string, { saldo: number; investimentos: number; patrimonio: number }>();
-    
-    let saldoAcumulado = 0;
-    let investimentosAcumulados = 0;
+  const variacao = pontos.length >= 2 ? pontos[pontos.length - 1].patrimonio - pontos[0].patrimonio : 0;
 
-    sortedTransactions.forEach(t => {
-      const monthKey = new Date(t.date).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
-      
-      if (t.type === 'receita') {
-        saldoAcumulado += t.amount;
-      } else if (t.type === 'despesa') {
-        saldoAcumulado -= t.amount;
-      }
+  const corTexto = escuro ? '#94a3b8' : '#64748b';
+  const corGrade = escuro ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.12)';
 
-      if (t.isInvestmentTransfer) {
-        investimentosAcumulados += t.amount;
-      }
+  const data = {
+    labels: pontos.map((p) => p.rotulo),
+    datasets: [
+      {
+        label: 'Patrimônio total',
+        data: pontos.map((p) => p.patrimonio),
+        borderColor: CORES.patrimonio,
+        backgroundColor: 'rgba(99,102,241,0.10)',
+        fill: true,
+        borderWidth: 2.5,
+        tension: 0.3,
+        pointRadius: pontos.length > 18 ? 0 : 3,
+        pointHoverRadius: 5,
+      },
+      {
+        label: 'Saldo em conta',
+        data: pontos.map((p) => p.saldo),
+        borderColor: CORES.saldo,
+        backgroundColor: CORES.saldo,
+        borderWidth: 2,
+        tension: 0.3,
+        pointRadius: pontos.length > 18 ? 0 : 2.5,
+        pointHoverRadius: 5,
+      },
+      {
+        label: 'Investimentos',
+        data: pontos.map((p) => p.investimentos),
+        borderColor: CORES.investimentos,
+        backgroundColor: CORES.investimentos,
+        borderWidth: 2,
+        borderDash: [5, 4],
+        tension: 0.3,
+        pointRadius: pontos.length > 18 ? 0 : 2.5,
+        pointHoverRadius: 5,
+      },
+    ],
+  };
 
-      monthlyData.set(monthKey, {
-        saldo: saldoAcumulado,
-        investimentos: investimentosAcumulados,
-        patrimonio: saldoAcumulado + investimentosAcumulados,
-      });
-    });
-
-    const dataArray = Array.from(monthlyData.entries()).map(([month, values]) => ({
-      month,
-      ...values,
-    }));
-
-    // Filtrar por período
-    const now = new Date();
-    let filtered = dataArray;
-    
-    if (period === '6meses') {
-      filtered = dataArray.slice(-6);
-    } else if (period === '1ano') {
-      filtered = dataArray.slice(-12);
-    }
-
-    // Calcular valores máximo e mínimo para escala
-    const allValues = filtered.flatMap(d => [d.saldo, d.investimentos, d.patrimonio]);
-    const maxValue = Math.max(...allValues, 0);
-    const minValue = Math.min(...allValues, 0);
-
-    return { data: filtered, maxValue, minValue };
-  }, [transactions, investments, period]);
-
-  const getYPosition = (value: number) => {
-    const { maxValue, minValue } = chartData;
-    const range = maxValue - minValue || 1;
-    return ((maxValue - value) / range) * 100;
+  const options: any = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'top',
+        align: 'end',
+        labels: { color: corTexto, usePointStyle: true, pointStyle: 'line', boxWidth: 24, font: { family: 'Inter', size: 12 } },
+      },
+      tooltip: {
+        backgroundColor: '#0f172a',
+        padding: 10,
+        titleFont: { family: 'Inter', weight: '600' },
+        bodyFont: { family: 'Inter' },
+        callbacks: {
+          label: (ctx: any) => ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`,
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: corTexto, font: { family: 'Inter', size: 11 } },
+        border: { color: corGrade },
+      },
+      y: {
+        grid: { color: corGrade },
+        border: { display: false },
+        ticks: {
+          color: corTexto,
+          font: { family: 'Inter', size: 11 },
+          // "R$ 12 mil" em vez de "R$ 12.000,00" para o eixo ficar limpo
+          callback: (v: number) =>
+            Math.abs(v) >= 1000
+              ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
+              : `R$ ${v.toLocaleString('pt-BR')}`,
+        },
+      },
+    },
   };
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-base font-semibold text-gray-800">
-          📈 Evolução Patrimonial
-        </h3>
-        
-        {/* Botões de período */}
-        <div className="flex gap-2">
-          <button
-            onClick={() => setPeriod('6meses')}
-            className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-              period === '6meses'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            6 Meses
-          </button>
-          <button
-            onClick={() => setPeriod('1ano')}
-            className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-              period === '1ano'
-                ? 'bg-gray-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            1 Ano
-          </button>
-          <button
-            onClick={() => setPeriod('tudo')}
-            className={`px-4 py-2 rounded-lg font-semibold transition-all ${
-              period === 'tudo'
-                ? 'bg-gray-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Tudo
-          </button>
-        </div>
-      </div>
-
-      {/* Legenda */}
-      <div className="flex justify-center gap-6 mb-4">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-1 bg-blue-500"></div>
-          <span className="text-sm text-gray-600">Saldo em Conta</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-1 bg-yellow-500"></div>
-          <span className="text-sm text-gray-600">Investimentos</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-1 bg-purple-500"></div>
-          <span className="text-sm text-gray-600">Patrimônio Total</span>
-        </div>
-      </div>
-
-      {/* Gráfico */}
-      <div className="relative h-80 border-l-2 border-b-2 border-gray-300">
-        {/* Grid horizontal */}
-        {[0, 25, 50, 75, 100].map((y) => (
-          <div
-            key={y}
-            className="absolute left-0 right-0 border-t border-gray-200"
-            style={{ top: `${y}%` }}
-          >
-            <span className="absolute -left-16 -top-2 text-xs text-gray-500">
-              R$ {((chartData.maxValue * (100 - y)) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}
-            </span>
-          </div>
-        ))}
-
-        {/* Área do gráfico */}
-        <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="gradBlue" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(59, 130, 246, 0.3)" />
-              <stop offset="100%" stopColor="rgba(59, 130, 246, 0.05)" />
-            </linearGradient>
-            <linearGradient id="gradYellow" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(234, 179, 8, 0.3)" />
-              <stop offset="100%" stopColor="rgba(234, 179, 8, 0.05)" />
-            </linearGradient>
-            <linearGradient id="gradPurple" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(168, 85, 247, 0.3)" />
-              <stop offset="100%" stopColor="rgba(168, 85, 247, 0.05)" />
-            </linearGradient>
-          </defs>
-
-          {/* Saldo em Conta */}
-          {chartData.data.length > 0 && (
-            <>
-              <polygon
-                points={`
-                  0,100 
-                  ${chartData.data.map((d, i) => 
-                    `${(i / (chartData.data.length - 1 || 1)) * 100},${getYPosition(d.saldo)}`
-                  ).join(' ')} 
-                  100,100
-                `}
-                fill="url(#gradBlue)"
-              />
-              <polyline
-                points={chartData.data.map((d, i) => 
-                  `${(i / (chartData.data.length - 1 || 1)) * 100},${getYPosition(d.saldo)}`
-                ).join(' ')}
-                fill="none"
-                stroke="#3B82F6"
-                strokeWidth="3"
-              />
-            </>
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div>
+          <h3 className="text-base font-semibold text-gray-800">📈 Evolução Patrimonial</h3>
+          {pontos.length >= 2 && (
+            <p className="text-sm text-gray-500 mt-0.5">
+              <span className={variacao >= 0 ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
+                {variacao >= 0 ? '+' : ''}
+                {formatCurrency(variacao)}
+              </span>{' '}
+              no período
+            </p>
           )}
+        </div>
 
-          {/* Investimentos */}
-          {chartData.data.length > 0 && (
-            <>
-              <polygon
-                points={`
-                  0,100 
-                  ${chartData.data.map((d, i) => 
-                    `${(i / (chartData.data.length - 1 || 1)) * 100},${getYPosition(d.investimentos)}`
-                  ).join(' ')} 
-                  100,100
-                `}
-                fill="url(#gradYellow)"
-              />
-              <polyline
-                points={chartData.data.map((d, i) => 
-                  `${(i / (chartData.data.length - 1 || 1)) * 100},${getYPosition(d.investimentos)}`
-                ).join(' ')}
-                fill="none"
-                stroke="#EAB308"
-                strokeWidth="3"
-              />
-            </>
-          )}
-
-          {/* Patrimônio Total */}
-          {chartData.data.length > 0 && (
-            <>
-              <polygon
-                points={`
-                  0,100 
-                  ${chartData.data.map((d, i) => 
-                    `${(i / (chartData.data.length - 1 || 1)) * 100},${getYPosition(d.patrimonio)}`
-                  ).join(' ')} 
-                  100,100
-                `}
-                fill="url(#gradPurple)"
-              />
-              <polyline
-                points={chartData.data.map((d, i) => 
-                  `${(i / (chartData.data.length - 1 || 1)) * 100},${getYPosition(d.patrimonio)}`
-                ).join(' ')}
-                fill="none"
-                stroke="#A855F7"
-                strokeWidth="3"
-              />
-              {/* Pontos no patrimônio */}
-              {chartData.data.map((d, i) => (
-                <circle
-                  key={i}
-                  cx={`${(i / (chartData.data.length - 1 || 1)) * 100}%`}
-                  cy={`${getYPosition(d.patrimonio)}%`}
-                  r="4"
-                  fill="#A855F7"
-                />
-              ))}
-            </>
-          )}
-        </svg>
-
-        {/* Labels do eixo X */}
-        <div className="absolute -bottom-8 left-0 right-0 flex justify-between px-2">
-          {chartData.data.map((d, i) => (
-            <span key={i} className="text-xs text-gray-600">
-              {d.month}
-            </span>
+        <div className="inline-flex rounded-lg bg-gray-100 p-1">
+          {(
+            [
+              { id: 6, label: '6 meses' },
+              { id: 12, label: '1 ano' },
+              { id: 'tudo', label: 'Tudo' },
+            ] as const
+          ).map((p) => (
+            <button
+              key={String(p.id)}
+              onClick={() => setPeriod(p.id)}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                period === p.id ? 'bg-white text-gray-900 shadow' : 'text-gray-500 hover:text-gray-800'
+              }`}
+            >
+              {p.label}
+            </button>
           ))}
         </div>
       </div>
+
+      {pontos.length === 0 ? (
+        <div className="flex h-72 items-center justify-center text-sm text-gray-500">
+          Faça seus primeiros lançamentos para ver a evolução aqui.
+        </div>
+      ) : (
+        <div className="h-72">
+          <Line data={data} options={options} />
+        </div>
+      )}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/nextauth-config';
 import connectDB from '@/lib/mongodb';
 import Category from '@/lib/models/Category';
+import { contarUso, mensagemEmUso } from '@/lib/services/emUso';
 
 export default async function handler(
   req: NextApiRequest,
@@ -53,27 +54,39 @@ export default async function handler(
       }
 
     case 'PUT':
-      // Atualiza o orçamento (limite mensal) de uma categoria
+      // Atualiza nome, ícone, tipo e/ou orçamento (limite mensal) de uma categoria.
+      // Só altera os campos enviados.
       try {
         const { id } = req.query;
-        const { budget } = req.body;
-
         if (!id) {
           return res.status(400).json({ message: 'ID é obrigatório' });
         }
 
-        // null ou vazio = remover o limite
-        let novoBudget: number | null = null;
-        if (budget !== null && budget !== undefined && budget !== '') {
-          novoBudget = Number(budget);
-          if (Number.isNaN(novoBudget) || novoBudget < 0) {
-            return res.status(400).json({ message: 'Orçamento inválido' });
+        const { name, icon, type, budget } = req.body;
+        const update: any = {};
+
+        if (name !== undefined) {
+          if (!String(name).trim()) return res.status(400).json({ message: 'Nome é obrigatório' });
+          update.name = String(name).trim();
+        }
+        if (icon !== undefined) update.icon = String(icon);
+        if (type !== undefined) {
+          if (!['receita', 'despesa'].includes(type)) return res.status(400).json({ message: 'Tipo inválido' });
+          update.type = type;
+        }
+        if (budget !== undefined) {
+          // null ou vazio = remover o limite
+          if (budget === null || budget === '') update.budget = null;
+          else {
+            const v = Number(budget);
+            if (Number.isNaN(v) || v < 0) return res.status(400).json({ message: 'Orçamento inválido' });
+            update.budget = v;
           }
         }
 
         const category = await (Category as any).findOneAndUpdate(
           { _id: id as string, userId: userId },
-          { budget: novoBudget },
+          update,
           { new: true }
         );
 
@@ -83,7 +96,7 @@ export default async function handler(
 
         return res.status(200).json(category);
       } catch (error: any) {
-        console.error('❌ Erro ao atualizar orçamento:', error);
+        console.error('❌ Erro ao atualizar categoria:', error);
         return res.status(400).json({ message: error.message });
       }
 
@@ -93,6 +106,11 @@ export default async function handler(
 
         if (!id) {
           return res.status(400).json({ message: 'ID é obrigatório' });
+        }
+
+        const usos = await contarUso('category', id as string, userId);
+        if (usos > 0) {
+          return res.status(409).json({ message: mensagemEmUso(usos, 'esta categoria') });
         }
 
         const category = await (Category as any).findOneAndDelete({

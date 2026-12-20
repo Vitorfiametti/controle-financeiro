@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/nextauth-config';
 import connectDB from '@/lib/mongodb';
 import Fornecedor from '@/lib/models/Fornecedor';
+import { contarUso, mensagemEmUso } from '@/lib/services/emUso';
 
 export default async function handler(
   req: NextApiRequest,
@@ -41,10 +42,8 @@ export default async function handler(
 
     case 'POST':
       try {
-        const { name, nome } = req.body;
+        const { name, nome, category, phone, email } = req.body;
         const fornecedorName = name || nome;
-
-        console.log('📝 Criando fornecedor:', { name, nome, fornecedorName, userId });
 
         if (!fornecedorName || !fornecedorName.trim()) {
           return res.status(400).json({ message: 'Nome é obrigatório' });
@@ -55,9 +54,10 @@ export default async function handler(
           userId: userId,
           name: fornecedorName.trim(),
           nome: fornecedorName.trim(), // Mesmo valor nos dois
+          ...(category ? { category: String(category).trim() } : {}),
+          ...(phone ? { phone: String(phone).trim() } : {}),
+          ...(email ? { email: String(email).trim() } : {}),
         });
-
-        console.log('✅ Fornecedor criado:', fornecedor);
 
         // Retornar sempre com 'name'
         return res.status(201).json({
@@ -75,12 +75,41 @@ export default async function handler(
         });
       }
 
+    case 'PUT':
+      try {
+        const { id } = req.query;
+        const { name, category, phone, email } = req.body;
+        if (!id) return res.status(400).json({ message: 'ID é obrigatório' });
+        if (!name || !String(name).trim()) return res.status(400).json({ message: 'Nome é obrigatório' });
+
+        const atualizado = await (Fornecedor as any).findOneAndUpdate(
+          { _id: id as string, userId },
+          {
+            name: String(name).trim(),
+            nome: String(name).trim(),
+            category: category ? String(category).trim() : undefined,
+            phone: phone ? String(phone).trim() : undefined,
+            email: email ? String(email).trim() : undefined,
+          },
+          { new: true, runValidators: true }
+        );
+        if (!atualizado) return res.status(404).json({ message: 'Não encontrado' });
+        return res.status(200).json(atualizado);
+      } catch (error: any) {
+        return res.status(400).json({ message: error.message });
+      }
+
     case 'DELETE':
       try {
         const { id } = req.query;
 
         if (!id) {
           return res.status(400).json({ message: 'ID é obrigatório' });
+        }
+
+        const usos = await contarUso('fornecedor', id as string, userId);
+        if (usos > 0) {
+          return res.status(409).json({ message: mensagemEmUso(usos, 'este fornecedor') });
         }
 
         const fornecedor = await (Fornecedor as any).findOneAndDelete({
@@ -99,7 +128,7 @@ export default async function handler(
       }
 
     default:
-      res.setHeader('Allow', ['GET', 'POST', 'DELETE']);
+      res.setHeader('Allow', ['GET', 'POST', 'PUT', 'DELETE']);
       return res.status(405).end(`Método ${req.method} não permitido`);
   }
 }

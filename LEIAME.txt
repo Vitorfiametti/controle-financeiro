@@ -1,8 +1,8 @@
-CONTAFY - NOVAS TELAS DE LANCAMENTOS E INVESTIMENTOS
-(este zip ja inclui tudo da etapa 2; pode aplicar mesmo se ja aplicou a etapa 2)
+CONTAFY - CONFIGURACOES, PERFIL, RELATORIO DO MES E PRIMEIRO ACESSO
+(inclui tambem a entrega anterior: Historico, grafico, README e CI)
 
-1) Copie TUDO deste zip para a raiz do projeto, substituindo os arquivos.
-2) Se ainda existir, APAGUE a pasta:  src/pages/api/lancamento/
-3) Rode:  npm install
-          npm test        (16 testes passando)
-          npm run dev
+1) Copie TUDO deste zip para a raiz do projeto, substituindo os arquivos
+   (inclui as pastas .github e docs - no Windows, ative "Itens ocultos").
+2) APAGUE o LEIAME.txt que esta no seu repositorio (e este aqui; o
+   .gitignore novo ja ignora esse arquivo).
+3) Rode:  npm test   (30 testes)   e   npm run dev

@@ -16,6 +16,7 @@ import {
   getLastDayOfMonth,
 } from '@/lib/utils';
 import OrcamentoCategorias from '@/components/Dashboard/OrcamentoCategorias';
+import BoasVindas from '@/components/Dashboard/BoasVindas';
 import { fimDeHoje } from '@/lib/utils/recorrencia';
 import { ITransaction } from '@/types';
 
@@ -106,6 +107,9 @@ export default function Dashboard() {
   return (
     <Layout>
       <div className="space-y-6">
+        {/* Primeiros passos: só enquanto não houver nenhum lançamento */}
+        {transactions.length === 0 && <BoasVindas />}
+
         {/* Barra de período */}
         <div className="bg-white rounded-2xl shadow-lg px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-3">
           <div className="flex items-center gap-2 text-sm text-gray-600">

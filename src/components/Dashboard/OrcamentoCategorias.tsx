@@ -31,7 +31,8 @@ function getCategoryId(category: any): string | null {
 }
 
 function corDaBarra(percentual: number) {
-  if (percentual >= 100) return 'bg-red-500';
+  if (percentual > 100) return 'bg-red-500';
+  if (percentual >= 100) return 'bg-orange-500';
   if (percentual >= 80) return 'bg-yellow-500';
   return 'bg-green-500';
 }

@@ -17,6 +17,7 @@ const icons = {
   contas: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
   recorrencias: 'M4 4v5h.6m14.8 2A8 8 0 004.6 9m0 0H9m11 11v-5h-.6m0 0a8 8 0 01-15.4-2m15.4 2H15',
   metas: 'M12 21a9 9 0 100-18 9 9 0 000 18zm0-4a5 5 0 100-10 5 5 0 000 10zm0-4a1 1 0 100-2 1 1 0 000 2z',
+  relatorio: 'M9 17v-6m3 6V7m3 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
   sair: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1',
   sol: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.4 6.4l-.7-.7M6.3 6.3l-.7-.7m12.8 0l-.7.7M6.3 17.7l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z',
   lua: 'M20.4 15.4A9 9 0 018.6 3.6 9 9 0 1020.4 15.4z',
@@ -39,6 +40,7 @@ const menuPrincipal = [
   { label: 'Contas a pagar', href: '/contas', icon: icons.contas },
   { label: 'Recorrências', href: '/recorrencias', icon: icons.recorrencias },
   { label: 'Metas', href: '/metas', icon: icons.metas },
+  { label: 'Relatório do mês', href: '/relatorio', icon: icons.relatorio },
   { label: 'Histórico', href: '/historico', icon: icons.historico },
 ];
 
@@ -54,9 +56,10 @@ export const pageTitles: Record<string, { title: string; subtitle: string }> = {
   '/contas': { title: 'Contas a pagar e a receber', subtitle: 'Lançamentos com vencimento futuro' },
   '/recorrencias': { title: 'Recorrências', subtitle: 'Receitas e despesas que se repetem todo mês' },
   '/metas': { title: 'Metas', subtitle: 'Acompanhe quanto falta para seus objetivos' },
+  '/relatorio': { title: 'Relatório do mês', subtitle: 'Como foi o mês comparado ao anterior' },
   '/historico': { title: 'Histórico', subtitle: 'Todas as movimentações registradas' },
   '/perfil': { title: 'Meu Perfil', subtitle: 'Seus dados e estatísticas' },
-  '/configuracoes': { title: 'Configurações', subtitle: 'Categorias, fornecedores e formas de pagamento' },
+  '/configuracoes': { title: 'Configurações', subtitle: 'Conta, categorias, fornecedores e formas de pagamento' },
 };
 
 function getUserInitials(name?: string | null) {

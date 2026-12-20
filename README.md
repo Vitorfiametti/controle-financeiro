@@ -1,113 +1,136 @@
-# 💰 Controle Financeiro
+# Contafy · Controle financeiro pessoal
 
-Sistema completo de controle financeiro pessoal desenvolvido com Next.js, TypeScript e MongoDB.
+[![CI](https://github.com/Vitorfiametti/controle-financeiro/actions/workflows/ci.yml/badge.svg)](https://github.com/Vitorfiametti/controle-financeiro/actions/workflows/ci.yml)
 
-## 🚀 Funcionalidades
+Aplicação web para organizar receitas, despesas, investimentos e metas em um só lugar.
+Feita com **Next.js, React, TypeScript, Tailwind CSS e MongoDB**.
 
-- ✅ Autenticação com NextAuth (Email/Senha e Google)
-- ✅ Gestão de Transações (Receitas e Despesas)
-- ✅ Gestão de Investimentos (Aplicações e Resgates)
-- ✅ Dashboard com Cards de Resumo
-- ✅ Histórico com Filtros Avançados
-- ✅ Sistema de Tags Coloridas
-- ✅ Modo Escuro
-- ✅ Cálculo Automático de Patrimônio
-- ✅ Gestão de Fornecedores, Formas de Pagamento e Categorias
+🔗 **Acesse:** [contafy.vercel.app](https://contafy.vercel.app)
 
-## 🛠️ Tecnologias
+![Painel do Contafy](docs/screenshots/dashboard.png)
 
-- **Frontend**: Next.js 15, React 19, TypeScript
-- **Styling**: Tailwind CSS
-- **Backend**: Next.js API Routes
-- **Database**: MongoDB com Mongoose
-- **Autenticação**: NextAuth.js
-- **Gráficos**: Chart.js (preparado para implementação futura)
+---
 
-## 📦 Instalação
+## Funcionalidades
 
-### Pré-requisitos
+**Lançamentos**
+- Receitas e despesas com categoria, fornecedor, forma de pagamento, tags coloridas e observações
+- **Compras parceladas**: informe o total e o número de parcelas, e o sistema cria uma por mês (com os centavos corretos)
+- **Recorrências**: aluguel, salário e assinaturas são lançados automaticamente todo mês; dá para pausar, alterar o valor ou encerrar
+- **Contas a pagar e a receber**: lançamentos com data futura agrupados por mês, com aviso de vencimento e botão "Paguei hoje"
 
-- Node.js 18+ instalado
-- Conta no MongoDB Atlas (gratuito)
+**Planejamento**
+- **Orçamento por categoria**: limite mensal com barra de progresso e alerta ao passar de 80%
+- **Metas de economia**: valor, prazo e quanto guardar por mês para chegar lá
 
-### Passo a Passo
+**Investimentos**
+- Aplicações, resgates e rendimentos por tipo (Tesouro, CDB, ações, FIIs, cripto…) e por instituição
+- Patrimônio investido, rentabilidade em % e divisão da carteira
 
-1. Clone o repositório:
+**Análise**
+- Painel com saldo, patrimônio, gráfico de evolução patrimonial, gastos por categoria e projeções
+- **Relatório do mês**: comparação com o mês anterior por categoria, maiores despesas, resumo em texto e opção de salvar em PDF
+- **Perfil** com nota de saúde financeira (critérios visíveis), taxa de economia e conquistas
+- Histórico com busca, filtros (período, tipo, categoria, tag), ordenação e paginação
+- **Importar e exportar CSV** (abre direto no Excel)
+
+**Geral**
+- Login com Google ou e-mail e senha (NextAuth); cada usuário vê apenas os próprios dados
+- Primeiro acesso guiado, com categorias e formas de pagamento prontas para começar
+- Categorias, fornecedores e formas de pagamento editáveis; itens em uso não podem ser excluídos por engano
+- Modo escuro e layout responsivo (computador e celular)
+
+## Telas
+
+| Lançamento | Investimentos |
+| --- | --- |
+| ![Lançamento](docs/screenshots/lancamento.png) | ![Investimentos](docs/screenshots/investimentos.png) |
+
+| Histórico | Contas a pagar |
+| --- | --- |
+| ![Histórico](docs/screenshots/historico.png) | ![Contas a pagar](docs/screenshots/contas.png) |
+
+| Relatório do mês | Perfil |
+| --- | --- |
+| ![Relatório do mês](docs/screenshots/relatorio.png) | ![Perfil](docs/screenshots/perfil.png) |
+
+| Metas | Modo escuro |
+| --- | --- |
+| ![Metas](docs/screenshots/metas.png) | ![Modo escuro](docs/screenshots/dashboard-escuro.png) |
+
+> As imagens usam dados fictícios.
+
+## Tecnologias
+
+| Camada | Ferramentas |
+| --- | --- |
+| Front-end | Next.js 16 (Pages Router), React 19, TypeScript, Tailwind CSS |
+| Gráficos | Chart.js (`react-chartjs-2`) |
+| Back-end | API Routes do Next.js |
+| Banco de dados | MongoDB Atlas com Mongoose |
+| Autenticação | NextAuth.js (Google e credenciais) |
+| Testes | Vitest |
+| Deploy e CI | Vercel e GitHub Actions |
+
+## Como rodar localmente
+
+**Pré-requisitos:** Node.js 20 ou superior e uma conta gratuita no [MongoDB Atlas](https://www.mongodb.com/atlas).
+
 ```bash
-git clone https://github.com/seu-usuario/controle-financeiro.git
+git clone https://github.com/Vitorfiametti/controle-financeiro.git
 cd controle-financeiro
-```
-
-2. Instale as dependências:
-```bash
 npm install
 ```
 
-3. Configure as variáveis de ambiente:
-
 Crie um arquivo `.env.local` na raiz do projeto:
+
 ```env
-# Database
 MONGODB_URI=sua-connection-string-do-mongodb
-
-# NextAuth
-NEXTAUTH_SECRET=gere-com: openssl rand -base64 32
+NEXTAUTH_SECRET=gere-com-openssl-rand-base64-32
 NEXTAUTH_URL=http://localhost:3000
-
-# Google OAuth (opcional)
 GOOGLE_CLIENT_ID=seu-google-client-id
 GOOGLE_CLIENT_SECRET=seu-google-client-secret
 ```
 
-4. Execute o projeto:
+> Para o login com Google funcionar localmente, cadastre
+> `http://localhost:3000/api/auth/callback/google` nas URIs de redirecionamento do
+> seu cliente OAuth no Google Cloud Console.
+
+Depois:
+
 ```bash
-npm run dev
+npm run dev     # abre em http://localhost:3000
 ```
 
-5. Acesse no navegador:
-```
-http://localhost:3000
-```
+### Outros comandos
 
-## 🗄️ Configurar MongoDB
+| Comando | O que faz |
+| --- | --- |
+| `npm test` | Roda os testes automatizados |
+| `npm run type-check` | Verifica os tipos do TypeScript |
+| `npm run build` | Gera a versão de produção |
 
-1. Acesse [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register)
-2. Crie um cluster gratuito
-3. Crie um usuário de banco de dados
-4. Libere acesso de qualquer IP (0.0.0.0/0)
-5. Obtenha a connection string e adicione no `.env.local`
+## Estrutura do projeto
 
-## 📱 Estrutura do Projeto
 ```
-controle-financeiro/
-├── src/
-│   ├── components/        # Componentes React
-│   ├── context/          # Context API (Tema)
-│   ├── hooks/            # Custom Hooks
-│   ├── lib/              # Configurações e Models
-│   ├── pages/            # Páginas Next.js
-│   ├── styles/           # Estilos globais
-│   └── types/            # TypeScript types
-├── public/               # Arquivos públicos
-└── ...
+src/
+├── components/      # Layout (menu lateral), Dashboard, Investment, Common
+├── lib/
+│   ├── models/      # Schemas do Mongoose (Transaction, Recurrence, Goal...)
+│   ├── services/    # Geração automática das recorrências
+│   └── utils/       # Cálculos, CSV, datas — com testes em __tests__/
+├── pages/
+│   ├── api/         # Rotas da API (transações, investimentos, metas...)
+│   └── ...          # Telas: dashboard, lancamento, historico, contas, metas...
+└── styles/          # Tema global (claro e escuro)
 ```
 
-## 🎯 Como Usar
+### Algumas decisões técnicas
 
-1. **Cadastre-se** ou faça **login**
-2. Acesse o **Dashboard** para ver o resumo
-3. Vá em **Lançamento** para adicionar receitas/despesas
-4. Consulte o **Histórico** com filtros avançados
-5. Gerencie seus **Investimentos**
+- **Recorrências sem servidor rodando o tempo todo:** na Vercel não existe um processo que "acorda" no dia 10 para lançar o aluguel. Ao abrir o sistema, a API confere quais meses já venceram e cria o que falta. Um índice único (`recurrenceId + competencia`) impede lançar o mesmo mês duas vezes.
+- **Saldo só até hoje:** parcelas e contas futuras não descontam do saldo atual; elas aparecem em "Contas a pagar".
+- **Lógica separada da tela:** parcelamento, datas, CSV e evolução patrimonial são funções puras em `src/lib/utils`, cobertas por testes.
 
-## 🤝 Contribuindo
+## Licença
 
-Contribuições são bem-vindas! Sinta-se à vontade para abrir issues e pull requests.
-
-## 📄 Licença
-
-Este projeto está sob a licença MIT.
-
-## 👨‍💻 Autor
-
-Desenvolvido por [Seu Nome](https://github.com/seu-usuario)
+Projeto pessoal para fins de estudo e portfólio.

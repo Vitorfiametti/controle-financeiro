@@ -7,6 +7,9 @@ import Transaction from '@/lib/models/Transaction';
 import Fornecedor from '@/lib/models/Fornecedor';
 import PaymentMethod from '@/lib/models/PaymentMethod';
 import Category from '@/lib/models/Category';
+import Investment from '@/lib/models/Investment';
+import Recurrence from '@/lib/models/Recurrence';
+import Goal from '@/lib/models/Goal';
 
 export default async function handler(
   req: NextApiRequest,
@@ -38,6 +41,11 @@ export default async function handler(
 
     // Deletar todas as categorias do usuário
     await Category.deleteMany({ userId });
+
+    // Investimentos, recorrências e metas também são do usuário
+    await (Investment as any).deleteMany({ userId });
+    await (Recurrence as any).deleteMany({ userId });
+    await (Goal as any).deleteMany({ userId });
 
     // Por último, deletar o usuário
     await User.findByIdAndDelete(userId);

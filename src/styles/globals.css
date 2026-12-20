@@ -173,3 +173,23 @@ body.dark-mode ::-webkit-scrollbar-thumb {
 /* Furo central do gráfico de rosca acompanha o tema */
 .donut-hole { fill: #ffffff; }
 body.dark-mode .donut-hole { fill: #111a2e; }
+
+/* ============ Impressão / "Salvar em PDF" ============ */
+@media print {
+  aside,
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  .lg\:pl-64 {
+    padding-left: 0 !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .bg-white.rounded-2xl {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
