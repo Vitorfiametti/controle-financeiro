@@ -11,7 +11,7 @@ import {
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 import { serieEvolucao } from '@/lib/utils/evolucao';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, valoresOcultos } from '@/lib/utils';
 
 // O Chart.js só carrega as partes que a gente registra (deixa o site mais leve)
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
@@ -127,8 +127,11 @@ export default function EvolucaoPatrimonial({ transactions, investments }: Evolu
           color: corTexto,
           font: { family: 'Inter', size: 11 },
           // "R$ 12 mil" em vez de "R$ 12.000,00" para o eixo ficar limpo
+          // No modo privado o eixo não mostra valores
           callback: (v: number) =>
-            Math.abs(v) >= 1000
+            valoresOcultos()
+              ? ''
+              : Math.abs(v) >= 1000
               ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
               : `R$ ${v.toLocaleString('pt-BR')}`,
         },

@@ -2,7 +2,22 @@ import '@/styles/globals.css'
 import type { AppProps } from 'next/app'
 import { SessionProvider } from 'next-auth/react'
 import { ThemeProvider } from '@/context/ThemeContext'
+import { PrivacyProvider, usePrivacy } from '@/context/PrivacyContext'
 import { Toaster } from 'react-hot-toast'
+import { useRouter } from 'next/router'
+
+/**
+ * Quando o modo privado muda, a página é redesenhada inteira (key diferente),
+ * assim todos os valores trocam de uma vez, inclusive dentro dos gráficos.
+ * Os componentes que ficam fixos (menu, barra superior) estão no Layout de cada página.
+ */
+function Pagina({ Component, pageProps }: { Component: AppProps['Component']; pageProps: any }) {
+  const { ocultar } = usePrivacy();
+  const { pathname } = useRouter();
+  // Em telas de formulário não redesenha (para não apagar o que está sendo digitado)
+  const formulario = pathname === '/lancamento' || pathname === '/configuracoes';
+  return <Component key={formulario ? 'form' : ocultar ? 'privado' : 'normal'} {...pageProps} />;
+}
 
 export default function App({ 
   Component, 
@@ -11,7 +26,9 @@ export default function App({
   return (
     <SessionProvider session={session}>
       <ThemeProvider>
-        <Component {...pageProps} />
+        <PrivacyProvider>
+          <Pagina Component={Component} pageProps={pageProps} />
+        </PrivacyProvider>
         
         {/* 🎨 Toasts no canto superior direito */}
         <Toaster

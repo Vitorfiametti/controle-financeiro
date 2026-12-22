@@ -7,6 +7,20 @@ import Fornecedor from '@/lib/models/Fornecedor';
 import PaymentMethod from '@/lib/models/PaymentMethod';
 import Category from '@/lib/models/Category';
 import Recurrence from '@/lib/models/Recurrence';
+import Account from '@/lib/models/Account';
+
+/**
+ * Confere se a conta informada é mesmo do usuário.
+ * "" / null / undefined = sem conta (é opcional). Retorna o id ou null.
+ * Lança erro se a conta não existir ou for de outra pessoa.
+ */
+async function validarConta(account: any, userId: string): Promise<string | null> {
+  if (!account) return null;
+  if (!/^[0-9a-fA-F]{24}$/.test(String(account))) throw new Error('Conta inválida');
+  const existe = await (Account as any).exists({ _id: account, userId });
+  if (!existe) throw new Error('Conta não encontrada');
+  return String(account);
+}
 import { gerarRecorrencias } from '@/lib/services/gerarRecorrencias';
 import { dividirParcelas, somarMeses, competencia } from '@/lib/utils/recorrencia';
 import { randomUUID } from 'crypto';
@@ -40,6 +54,7 @@ export default async function handler(
           .populate('fornecedor', 'name nome')
           .populate('paymentMethod', 'name nome')
           .populate('category', 'name type icon nome')
+          .populate('account', 'name type color')
           .sort({ date: -1 })
           .lean()
           .catch((err: any) => {
@@ -70,6 +85,7 @@ export default async function handler(
           date, 
           description,
           tags,
+          account,
           parcelas,   // número de parcelas (compra parcelada)
           recorrente  // true = repetir todo mês
         } = req.body;
@@ -172,6 +188,13 @@ export default async function handler(
         // Se a data vem como "2024-12-29", adicionar horário meio-dia
         const dateObj = new Date(date + 'T12:00:00');
 
+        let accountId: string | null = null;
+        try {
+          accountId = await validarConta(account, userId);
+        } catch (e: any) {
+          return res.status(400).json({ message: e.message });
+        }
+
         const transactionData = {
           userId: userId,
           fornecedor: fornecedorId,
@@ -181,6 +204,7 @@ export default async function handler(
           amount: parseFloat(amount),
           date: dateObj,
           description: description || '',
+          account: accountId,
         };
 
         if (processedTags.length > 0) {
@@ -220,6 +244,7 @@ export default async function handler(
             fornecedor: fornecedorId,
             paymentMethod: paymentMethodId,
             category: categoryId,
+            account: accountId,
             type,
             amount: parseFloat(amount),
             description: description || '',
@@ -307,7 +332,8 @@ export default async function handler(
           amount, 
           date, 
           description,
-          tags
+          tags,
+          account
         } = req.body;
 
         if (!id) {
@@ -346,7 +372,15 @@ export default async function handler(
 
         const dateObj = new Date(date + 'T12:00:00');
 
+        let accountIdPut: string | null = null;
+        try {
+          accountIdPut = await validarConta(account, userId);
+        } catch (e: any) {
+          return res.status(400).json({ message: e.message });
+        }
+
         const updateData: any = {
+          account: accountIdPut,
           fornecedor: fornecedorId,
           paymentMethod: paymentMethodId,
           type,
@@ -367,7 +401,8 @@ export default async function handler(
         )
           .populate('fornecedor', 'name nome')
           .populate('paymentMethod', 'name nome')
-          .populate('category', 'name type icon nome');
+          .populate('category', 'name type icon nome')
+          .populate('account', 'name type color');
 
         if (!transaction) {
           return res.status(404).json({ message: 'Transação não encontrada' });

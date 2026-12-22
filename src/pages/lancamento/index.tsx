@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
+import { formatCurrency } from '@/lib/utils';
+import { usePrivacy } from '@/context/PrivacyContext';
 import Layout from '@/components/Layout/Layout';
 import { toast } from 'react-hot-toast';
 import Head from 'next/head';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 
 interface Fornecedor {
@@ -29,9 +32,10 @@ function dataRelativa(dias: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = (v: number) => formatCurrency(v);
 
 export default function Lancamento() {
+  usePrivacy(); // re-renderiza quando o modo privado muda
   const { data: session, status } = useSession();
   const router = useRouter();
   const { edit } = router.query; // Pegar ID da transação para editar
@@ -54,6 +58,9 @@ export default function Lancamento() {
   // Dados da transação
   const [fornecedorId, setFornecedorId] = useState('');
   const [paymentMethodId, setPaymentMethodId] = useState('');
+  // Conta ou cartão (opcional). Lembra a última usada neste navegador.
+  const [contas, setContas] = useState<{ _id: string; name: string; type: string; archived?: boolean }[]>([]);
+  const [accountId, setAccountId] = useState('');
   const [tipoLancamento, setTipoLancamento] = useState<'receita' | 'despesa'>('despesa');
   const [categoryId, setCategoryId] = useState('');
   const [valor, setValor] = useState('');
@@ -109,6 +116,7 @@ export default function Lancamento() {
           setEditingId(id);
           setFornecedorId(transaction.fornecedor?._id || '');
           setPaymentMethodId(transaction.paymentMethod?._id || '');
+          setAccountId(transaction.account?._id || transaction.account || '');
           setTipoLancamento(transaction.type);
           setCategoryId(transaction.category?._id || '');
           setValor(transaction.amount.toString());
@@ -135,7 +143,8 @@ export default function Lancamento() {
       loadFornecedores(),
       loadPaymentMethods(),
       loadCategories(),
-      loadRecentes()
+      loadRecentes(),
+      loadContas()
     ]);
   };
 
@@ -149,6 +158,7 @@ export default function Lancamento() {
         setRecentes(
           todas
             .filter((t: any) => !t.isInvestmentTransfer && new Date(t.date) <= hoje)
+            .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
             .slice(0, 6)
         );
       }
@@ -167,6 +177,22 @@ export default function Lancamento() {
       }
     } catch (error) {
       console.error('Erro ao carregar fornecedores:', error);
+    }
+  };
+
+  const loadContas = async () => {
+    try {
+      const res = await fetch('/api/accounts');
+      if (!res.ok) return;
+      const lista = (await res.json()).filter((c: any) => !c.archived);
+      setContas(lista);
+      // Pré-seleciona a última conta usada (só ao criar)
+      if (!router.query.edit) {
+        const ultima = localStorage.getItem('contafy:ultimaConta');
+        if (ultima && lista.some((c: any) => c._id === ultima)) setAccountId(ultima);
+      }
+    } catch {
+      // contas são opcionais: se falhar, o formulário funciona sem elas
     }
   };
 
@@ -364,6 +390,7 @@ export default function Lancamento() {
       const transactionData = {
         fornecedor: fornecedorId,
         paymentMethod: paymentMethodId,
+        account: accountId || null,
         type: tipoLancamento,
         category: categoryId,
         amount: parseFloat(valor),
@@ -413,6 +440,9 @@ export default function Lancamento() {
               ? '✅ Lançamento recorrente criado! Ele se repetirá todo mês.'
               : '✅ Transação criada com sucesso!'
           );
+          try {
+            if (accountId) localStorage.setItem('contafy:ultimaConta', accountId);
+          } catch {}
           limparFormulario();
           loadRecentes();
         } else {
@@ -629,6 +659,47 @@ export default function Lancamento() {
                   </div>
                 ))}
               </div>
+
+              {/* Conta ou cartão */}
+              <div className="mt-4">
+                <label className={labelCls}>
+                  {tipoLancamento === 'receita' ? 'Entrou em' : 'Saiu de'}{' '}
+                  <span className="font-normal text-gray-400">(conta ou cartão, opcional)</span>
+                </label>
+                {contas.length === 0 ? (
+                  <p className="text-sm text-gray-500">
+                    Cadastre suas contas e cartões em{' '}
+                    <Link href="/contas-e-cartoes" className="font-medium text-blue-600 hover:underline">
+                      Contas e cartões
+                    </Link>{' '}
+                    para acompanhar o saldo de cada uma e a fatura do cartão.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAccountId('')}
+                      className={`rounded-xl border-2 px-3 py-2 text-sm font-medium ${
+                        !accountId ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      Não informar
+                    </button>
+                    {contas.map((c) => (
+                      <button
+                        key={c._id}
+                        type="button"
+                        onClick={() => setAccountId(c._id)}
+                        className={`rounded-xl border-2 px-3 py-2 text-sm font-medium ${
+                          accountId === c._id ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                        }`}
+                      >
+                        {c.type === 'cartao' ? '💳' : c.type === 'poupanca' ? '🐷' : c.type === 'carteira' ? '👛' : '🏦'} {c.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </section>
 
             {/* 3. Repetição (só ao criar) */}
@@ -832,6 +903,12 @@ export default function Lancamento() {
                   <dt className="text-gray-500">Data</dt>
                   <dd className="text-gray-800">{data ? new Date(data + 'T12:00:00').toLocaleDateString('pt-BR') : '—'}</dd>
                 </div>
+                {accountId && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-gray-500">Conta</dt>
+                    <dd className="truncate text-gray-800">{contas.find((c) => c._id === accountId)?.name}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-4">
                   <dt className="text-gray-500">Pagamento</dt>
                   <dd className="truncate text-gray-800">{pagamentoSelecionado?.name || '—'}</dd>

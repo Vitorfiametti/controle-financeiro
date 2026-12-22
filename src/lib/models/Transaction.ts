@@ -57,6 +57,8 @@ const TransactionSchema = new mongoose.Schema({
   installmentTotal: { type: Number, default: null },
   // Recorrência: de qual "molde" esta transação foi gerada e de qual mês ("AAAA-MM")
   recurrenceId: { type: mongoose.Schema.Types.ObjectId, ref: 'Recurrence', default: null },
+  // Conta ou cartão onde aconteceu (opcional: lançamentos antigos não têm)
+  account: { type: mongoose.Schema.Types.ObjectId, ref: 'Account', default: null },
   competencia: { type: String, default: null }
 }, {
   timestamps: true

@@ -6,7 +6,7 @@ import User from '@/lib/models/User';
 
 /**
  * GET /api/user/me  -> dados básicos da conta (nome, e-mail, como faz login, desde quando)
- * PUT /api/user/me  -> altera o nome  { name }
+ * PUT /api/user/me  -> altera o nome { name } e/ou preferências { ocultarValores }
  *
  * O e-mail não pode ser alterado aqui: ele é o "login" da conta
  * (inclusive para quem entra com o Google).
@@ -28,10 +28,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         temSenha: Boolean(user.password),
         temGoogle: Boolean(user.googleId),
         criadoEm: user.createdAt,
+        ocultarValores: Boolean(user.preferences?.ocultarValores),
       });
     }
 
     if (req.method === 'PUT') {
+      // Só a preferência de esconder valores
+      if (req.body?.ocultarValores !== undefined && req.body?.name === undefined) {
+        const ocultar = Boolean(req.body.ocultarValores);
+        await (User as any).findByIdAndUpdate(userId, { 'preferences.ocultarValores': ocultar });
+        return res.status(200).json({ ocultarValores: ocultar });
+      }
+
       const name = String(req.body?.name || '').trim();
       if (name.length < 2 || name.length > 80) {
         return res.status(400).json({ message: 'O nome deve ter entre 2 e 80 caracteres' });

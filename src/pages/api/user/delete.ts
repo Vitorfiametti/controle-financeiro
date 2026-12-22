@@ -10,6 +10,8 @@ import Category from '@/lib/models/Category';
 import Investment from '@/lib/models/Investment';
 import Recurrence from '@/lib/models/Recurrence';
 import Goal from '@/lib/models/Goal';
+import Account from '@/lib/models/Account';
+import Transfer from '@/lib/models/Transfer';
 
 export default async function handler(
   req: NextApiRequest,
@@ -40,15 +42,17 @@ export default async function handler(
     await PaymentMethod.deleteMany({ userId });
 
     // Deletar todas as categorias do usuário
-    await Category.deleteMany({ userId });
+    await (Category as any).deleteMany({ userId });
 
     // Investimentos, recorrências e metas também são do usuário
     await (Investment as any).deleteMany({ userId });
     await (Recurrence as any).deleteMany({ userId });
     await (Goal as any).deleteMany({ userId });
+    await (Account as any).deleteMany({ userId });
+    await (Transfer as any).deleteMany({ userId });
 
     // Por último, deletar o usuário
-    await User.findByIdAndDelete(userId);
+    await (User as any).findByIdAndDelete(userId);
 
     return res.status(200).json({ 
       message: 'Conta deletada com sucesso',

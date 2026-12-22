@@ -1,0 +1,20 @@
+{
+  "name": "Contafy · Controle financeiro",
+  "short_name": "Contafy",
+  "description": "Receitas, despesas, investimentos e metas em um só lugar.",
+  "lang": "pt-BR",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Novo lançamento", "url": "/lancamento" },
+    { "name": "Contas a pagar", "url": "/contas" }
+  ]
+}

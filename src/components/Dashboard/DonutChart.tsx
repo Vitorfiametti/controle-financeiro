@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ITransaction } from '@/types';
 import { getCategoryName, getCategoryIcon } from '@/lib/type-helpers';
+import { formatCurrency } from '@/lib/utils';
 
 interface DonutChartProps {
   transactions: ITransaction[];
@@ -219,10 +220,7 @@ export default function DonutChart({ transactions, type, title, icon }: DonutCha
               </div>
               <div className="text-right">
                 <div className="text-sm font-semibold text-gray-800">
-                  {new Intl.NumberFormat('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL'
-                  }).format(cat.value)}
+                  {formatCurrency(cat.value)}
                 </div>
                 <div className="text-xs text-gray-500">{percentage}%</div>
               </div>

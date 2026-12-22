@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { ITransaction } from '@/types';
+import { formatCurrency } from '@/lib/utils';
 
 interface ProjecoesFinanceirasProps {
   transactions: ITransaction[];
@@ -34,13 +35,6 @@ export default function ProjecoesFinanceiras({ transactions }: ProjecoesFinancei
       projecao1Ano: economiaMedia * 12,
     };
   }, [transactions]);
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(value);
-  };
 
   return (
     <div className="bg-gradient-to-br from-purple-500 to-purple-700 rounded-2xl shadow-lg p-6 text-white">

@@ -5,6 +5,7 @@ import Layout from '@/components/Layout/Layout';
 import { toast } from 'react-hot-toast';
 import Head from 'next/head';
 import { gerarCSV, interpretarCSV, LinhaCSV } from '@/lib/utils/csv';
+import { formatCurrency } from '@/lib/utils';
 
 interface Tag {
   text?: string;
@@ -202,6 +203,7 @@ export default function Historico() {
           t.fornecedor?.nome,
           t.category?.name,
           t.paymentMethod?.name,
+          (t as any).account?.name,
         ]
           .filter(Boolean)
           .join(' ')
@@ -312,13 +314,6 @@ export default function Historico() {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('pt-BR');
-  };
-
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL'
-    }).format(value);
   };
 
   const totalReceitas = filteredTransactions
@@ -552,6 +547,9 @@ export default function Historico() {
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap text-gray-600 hidden lg:table-cell">
                             {t.paymentMethod?.name || '—'}
+                            {(t as any).account?.name && (
+                              <span className="block text-xs text-gray-400">{(t as any).account.name}</span>
+                            )}
                           </td>
                           <td
                             className={`px-4 py-3 text-right font-semibold tabular whitespace-nowrap ${

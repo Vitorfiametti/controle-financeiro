@@ -19,6 +19,11 @@ Feita com **Next.js, React, TypeScript, Tailwind CSS e MongoDB**.
 - **Recorrências**: aluguel, salário e assinaturas são lançados automaticamente todo mês; dá para pausar, alterar o valor ou encerrar
 - **Contas a pagar e a receber**: lançamentos com data futura agrupados por mês, com aviso de vencimento e botão "Paguei hoje"
 
+**Contas e cartões**
+- Saldo separado por conta (corrente, poupança, carteira) e transferências entre elas
+- **Cartão de crédito com fatura**: cada compra cai na fatura certa pelo dia de fechamento, com vencimento, status (aberta, fechada, paga, vencida), limite disponível e pagamento de fatura
+- **Avisos** 🔔: contas vencendo, fatura fechada ou vencida, orçamento passando de 80%, conta no negativo e metas perto do prazo
+
 **Planejamento**
 - **Orçamento por categoria**: limite mensal com barra de progresso e alerta ao passar de 80%
 - **Metas de economia**: valor, prazo e quanto guardar por mês para chegar lá
@@ -38,6 +43,8 @@ Feita com **Next.js, React, TypeScript, Tailwind CSS e MongoDB**.
 - Login com Google ou e-mail e senha (NextAuth); cada usuário vê apenas os próprios dados
 - Primeiro acesso guiado, com categorias e formas de pagamento prontas para começar
 - Categorias, fornecedores e formas de pagamento editáveis; itens em uso não podem ser excluídos por engano
+- **Esconder valores** (botão de olho ou `Alt+H`): todos os valores viram "R$ •••••", e a escolha fica salva na conta
+- **Instalável como app** no celular e no computador (PWA)
 - Modo escuro e layout responsivo (computador e celular)
 
 ## Telas
@@ -129,7 +136,8 @@ src/
 
 - **Recorrências sem servidor rodando o tempo todo:** na Vercel não existe um processo que "acorda" no dia 10 para lançar o aluguel. Ao abrir o sistema, a API confere quais meses já venceram e cria o que falta. Um índice único (`recurrenceId + competencia`) impede lançar o mesmo mês duas vezes.
 - **Saldo só até hoje:** parcelas e contas futuras não descontam do saldo atual; elas aparecem em "Contas a pagar".
-- **Lógica separada da tela:** parcelamento, datas, CSV e evolução patrimonial são funções puras em `src/lib/utils`, cobertas por testes.
+- **Lógica separada da tela:** parcelamento, datas, CSV, evolução patrimonial, faturas de cartão e avisos são funções puras em `src/lib/utils`, cobertas por testes.
+- **Fatura do cartão calculada, não guardada:** o sistema não grava "faturas"; ele calcula a partir das compras e do dia de fechamento. Assim, editar uma compra antiga já corrige a fatura certa. Pagar a fatura é uma transferência da conta para o cartão (não conta como despesa duas vezes).
 
 ## Licença
 

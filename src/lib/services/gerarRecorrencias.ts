@@ -30,6 +30,7 @@ export async function gerarRecorrencias(userId: string): Promise<number> {
         fornecedor: r.fornecedor,
         paymentMethod: r.paymentMethod,
         category: r.category,
+        account: r.account || null,
         type: r.type,
         amount: r.amount,
         date: d,

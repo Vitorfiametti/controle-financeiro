@@ -1,10 +1,11 @@
-﻿import mongoose, { Schema, Document } from 'mongoose';
+import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IUser extends Document {
   name: string;
   email: string;
   password: string;
-  googleId?: string; // ← ADICIONAR
+  googleId?: string;
+  preferences?: { ocultarValores?: boolean };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -34,6 +35,10 @@ const UserSchema = new Schema<IUser>(
       type: String,
       unique: true,
       sparse: true, // Permite múltiplos documentos sem este campo
+    },
+    // Preferências da pessoa que valem em qualquer aparelho
+    preferences: {
+      ocultarValores: { type: Boolean, default: false },
     },
   },
   {

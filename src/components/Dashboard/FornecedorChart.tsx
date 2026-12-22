@@ -68,14 +68,6 @@ export default function FornecedorChart({ transactions, type }: FornecedorChartP
     return { suppliers, maxValue, totalValue, hasData: true };
   }, [transactions, type]);
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-      maximumFractionDigits: 2,
-    }).format(value);
-  };
-
   const title = type === 'gasto' ? '📊 Maiores Despesas por Fornecedores' : '📈 Maiores Receitas por Fornecedores';
   const icon = type === 'gasto' ? '💸' : '💰';
   const barColor = type === 'gasto' ? '#ef4444' : '#22c55e'; // Vermelho para despesas, verde para receitas

@@ -1,3 +1,5 @@
+import { formatCurrency } from './currency';
+
 /**
  * Resumo de um mês comparado com o mês anterior (página "Relatório").
  * Ignora transferências automáticas para investimentos.
@@ -42,7 +44,7 @@ const nomeDe = (v: any) => (v && typeof v === 'object' ? v.name || v.nome : '') 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const pct = (atual: number, anterior: number) =>
   anterior > 0 ? Math.round(((atual - anterior) / anterior) * 1000) / 10 : null;
-const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const brl = (v: number) => formatCurrency(v);
 
 export function relatorioDoMes(transactions: Tx[], ano: number, mes: number): RelatorioMensal {
   const doMes = (a: number, m: number) =>

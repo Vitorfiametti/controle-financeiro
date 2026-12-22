@@ -11,6 +11,7 @@ const RecurrenceSchema = new mongoose.Schema(
     fornecedor: { type: mongoose.Schema.Types.ObjectId, ref: 'Fornecedor', required: true },
     paymentMethod: { type: mongoose.Schema.Types.ObjectId, ref: 'PaymentMethod', required: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
+    account: { type: mongoose.Schema.Types.ObjectId, ref: 'Account', default: null },
     type: { type: String, enum: ['receita', 'despesa'], required: true },
     amount: { type: Number, required: true, min: 0 },
     description: { type: String, default: '' },

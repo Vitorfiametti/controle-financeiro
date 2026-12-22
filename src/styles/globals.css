@@ -193,3 +193,15 @@ body.dark-mode .donut-hole { fill: #111a2e; }
     break-inside: avoid;
   }
 }
+
+/* Painel de avisos no modo escuro */
+body.dark-mode .border-slate-100,
+body.dark-mode .border-slate-200 {
+  border-color: #24314d !important;
+}
+body.dark-mode .text-slate-800 {
+  color: #e2e8f0 !important;
+}
+body.dark-mode .hover\:bg-slate-50:hover {
+  background: #1a2540 !important;
+}

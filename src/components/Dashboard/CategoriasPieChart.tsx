@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ITransaction } from '@/types';
 import { getCategoryName, getCategoryIcon } from '@/lib/type-helpers';
+import { formatCurrency } from '@/lib/utils';
 
 interface CategoriasPieChartProps {
   transactions: ITransaction[];
@@ -85,10 +86,7 @@ export default function CategoriasPieChart({ transactions }: CategoriasPieChartP
                 </div>
                 <div className="text-right">
                   <div className="font-bold text-gray-800">
-                    {new Intl.NumberFormat('pt-BR', {
-                      style: 'currency',
-                      currency: 'BRL'
-                    }).format(cat.value)}
+                    {formatCurrency(cat.value)}
                   </div>
                   <div className="text-sm text-gray-500">{percentage}%</div>
                 </div>
@@ -113,10 +111,7 @@ export default function CategoriasPieChart({ transactions }: CategoriasPieChartP
         <div className="flex justify-between items-center">
           <span className="font-bold text-gray-800">Total:</span>
           <span className="font-bold text-xl text-red-600">
-            {new Intl.NumberFormat('pt-BR', {
-              style: 'currency',
-              currency: 'BRL'
-            }).format(chartData.total)}
+            {formatCurrency(chartData.total)}
           </span>
         </div>
       </div>
